@@ -503,6 +503,7 @@ function clashOnMe(){const [gx,gy,ga]=GUARD[P.dir];
   else clashFx(gx+Math.cos(ga*rad)*130,gy+Math.sin(ga*rad)*130);}
 // what you see and hear when your blow lands on him
 function showMine(k,kind){
+  impact(k,kind,self,fig);
   if(k==='miss')P.whiff=P.n;
   const [ex,ey]=vec(P.dir);
   if(k==='miss')say(kind==='break'?'Guard break missed':'Too far');
@@ -514,6 +515,7 @@ function showMine(k,kind){
 }
 // and when his blow lands on you
 function showHis(k,kind){
+  impact(k,kind,fig,self);
   if(k==='miss')E.whiff=E.n;
   if(k==='miss')say(kind==='break'?'His guard break misses':'He misses');
   else if(k==='block'){say('Blocked');clashOnMe();play('clash',foe.weapon);shake=.15;}
@@ -1696,18 +1698,20 @@ const STANCE={
   longsword:{rest:[[-.19,1.01,.32],[.16,.52,.84]],
     wind:[[[-.05,1.80,.16],[-.08,.80,-.62]],[[-.42,1.38,.14],[-.86,.42,-.34]],[[.38,1.34,.20],[.88,.40,-.30]],[[-.37,.99,.15],[-.76,-.60,-.32]],[[.33,1.00,.25],[.78,-.60,-.22]]],
     guard:[[[-.30,1.73,.36],[1,.20,.12]],[[-.33,1.13,.36],[-.10,.98,.24]],[[.31,1.13,.36],[.10,.98,.24]],[[-.36,1.12,.42],[-.16,-1,.20]],[[.36,1.12,.42],[.16,-1,.20]]],
-    feet:[[-.165,-.21],[.150,.23]],toe:[-.62,.08],front:1,turn:.24,lean:.07,low:0,heel:0,follow:1,life:{rate:.27,deep:1.25,every:3.4,size:1}},
+    feet:[[-.150,-.19],[.135,.22]],toe:[-.62,.08],front:1,turn:.24,lean:.025,low:-.030,heel:0,follow:1.10,life:{rate:.27,deep:1.35,every:4.2,size:.75},gait:{lift:1,bob:1,sway:.9,time:1},bounce:0},
   // katana: middle guard at rest, overhead, by the shoulder, and trailing behind the hip; the high block lets a blow slide off the blade
   katana:{rest:[[0,1.02,.45],[0,.44,.90]],
     wind:[[[0,1.86,.12],[0,.55,-.84]],[[-.34,1.44,.16],[-.72,.66,-.30]],[[.31,1.42,.22],[.74,.64,-.28]],[[-.36,.98,.04],[-.66,-.48,-.58]],[[.33,.99,.14],[.70,-.50,-.50]]],
     guard:[[[-.28,1.80,.32],[.95,-.30,.12]],[[-.30,1.16,.40],[-.04,1,.14]],[[.28,1.16,.40],[.04,1,.14]],[[-.33,1.16,.42],[-.10,-1,.10]],[[.33,1.16,.42],[.10,-1,.10]]],
-    feet:[[-.130,.21],[.130,-.21]],toe:[-.03,.14],front:0,turn:.05,lean:.025,low:-.012,heel:.26,follow:.72,life:{rate:.19,deep:.95,every:5,size:.6}},
+    feet:[[-.150,.27],[.150,-.27]],toe:[-.03,.14],front:0,turn:.05,lean:.055,low:.050,heel:.22,follow:.88,life:{rate:.17,deep:.85,every:9,size:.35},gait:{lift:.45,bob:.35,sway:.45,time:.94},bounce:0},
   // great axe: held across the body with the hands apart, feet planted wide; the top hand slides down the haft as it falls
   axe:{rest:[[-.01,1.03,.35],[-.66,.62,.40]],
     wind:[[[-.05,1.67,.23],[-.12,.86,-.70]],[[-.47,1.28,.18],[-.93,.22,-.34]],[[.38,1.26,.29],[.93,.22,-.28]],[[-.43,1.00,.20],[-.80,-.50,-.34]],[[.36,1.01,.30],[.82,-.50,-.24]]],
     guard:[[[-.03,1.74,.50],[-1,.07,.05]],[[-.27,1.20,.50],[-.26,.95,.14]],[[.25,1.20,.50],[.26,.95,.14]],[[-.22,1.07,.51],[-.56,-.80,.16]],[[.13,1.09,.49],[.56,-.80,.16]]],push:.38,
-    feet:[[-.185,-.22],[.180,.22]],toe:[-.66,.16],front:1,turn:.26,lean:.13,low:.035,heel:0,follow:1.22,life:{rate:.22,deep:1.75,every:2.7,size:1.45},
+    feet:[[-.215,-.23],[.205,.24]],toe:[-.66,.20],front:1,turn:.30,lean:.15,low:.030,heel:.10,follow:1.34,life:{rate:.26,deep:1.9,every:1.9,size:1.9},gait:{lift:1.35,bob:1.6,sway:1.7,time:1.04},bounce:.021,
     slide:{rest:.20,guard:.23,windup:.05,strike:-.13,recover:0}}};
+// knight: upright and tidy, a salute before each round. samurai: low and still, draws from the scabbard and puts the sword away when he has won.
+// viking: wide and loose, never still, shakes his axe. bounce: how far he bobs on his toes. gait: how high the feet come up, how much the body rises and rolls with a step, and how long one takes
 const stanceOf=f=>STANCE[f.kind]||STANCE[f.axe?'axe':'longsword'];
 const BREAK3=[[-.12,1.66,.20],[-.58,.60,-.80]],STAGGER3=[[.15,.90,.27],[.62,-.18,.55]]; // charging a guard break, and knocked off balance
 // fighters with a shield: resting weapon hand, and where the shield goes. Blocks follow the same five directions.
@@ -1735,6 +1739,13 @@ function spinTo(f,to,w,z,dt){ // turns the blade like a real weight, always arou
     f.dir=v3.norm(v3.add(f.dir,v3.mul(v3.cross(f.spin,f.dir),h)));
   }
 }
+const STOP={hit:.070,feint:.080,counter:.085,block:.045,riposte:.095,broken:.120}; // seconds the picture holds when a blow lands
+const smoothly=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
+function impact(k,kind,A,D){ // A struck D
+  const t=k==='miss'?0:k==='hit'?STOP[kind]||(kind==='break'?.1:STOP.hit):STOP[k];if(!t)return;
+  for(const f of[A,D])if(f){f.stop=Math.max(f.stop||0,t);f.fresh=true;f.buzz=f===D?1:.35;}
+}
+const jolt=f=>f.stop>0&&!f.fresh?Math.sin(last*.21)*.016*(f.buzz||0):0; // the one who was struck shivers while the picture holds
 const capped=(v,m)=>{const l=Math.hypot(...v);return l>m?v3.mul(v,m/l):v;};
 // your blow lands the moment your swing begins, so your swing is shown starting slightly early
 const still=()=>paused&&!(ffa&&ffa.online)||net.hold&&net.note!=='count'; // frozen, but still breathing during the countdown
@@ -1750,12 +1761,14 @@ const toWorld=(f,x,z)=>{const s=Math.sin(f.yaw),c=Math.cos(f.yaw);return[f.x+x*c
 const toLocal=(f,x,z)=>{const s=Math.sin(f.yaw),c=Math.cos(f.yaw),dx=x-f.x,dz=z-f.z;return[dx*c-dz*s,-dx*s-dz*c];};
 function startMotion(f,E,yaw,rest){
   Object.assign(f,{who:E,v:{},elbows:null,spin:[0,0,0],sh:[...SHIELD3.rest],hand:[...rest[0]],dir:v3.norm(rest[1]),yaw,off:0,hp:E.hp,st:E.st,x:E.x,z:E.z,speed:[0,0],phase:'',was:'',cut:false,
-    hipYaw:0,turnUp:rest[0][0]*1.9,lean:.07,roll:0,knee:0,lunge:0,sway:0,stag:0,hurt:0,pel:[0,.95,0],s0:null,slow:[0,0],trip:0,load:0,whiff:-1,breath:Math.random()*6,tired:0,weight:0,poise:0,shift:0,shiftIn:1+Math.random()*2,nudge:[[0,0],[0,0]],flinch:0,near:-1,edge:f.kind==='katana'?[...EDGE_REST]:broadside(v3.norm(rest[1])),slide:stanceOf(f).slide?.rest||0});
+    hipYaw:0,turnUp:rest[0][0]*1.9,lean:.07,roll:0,knee:0,lunge:0,sway:0,stag:0,hurt:0,pel:[0,.95,0],s0:null,slow:[0,0],trip:0,load:0,whiff:-1,breath:Math.random()*6,tired:0,weight:0,poise:0,shift:0,shiftIn:1+Math.random()*2,nudge:[[0,0],[0,0]],flinch:0,near:-1,saya:0,joy:0,stop:0,since:1,hop:Math.random()*6,hurtX:0,edge:f.kind==='katana'?[...EDGE_REST]:broadside(v3.norm(rest[1])),slide:stanceOf(f).slide?.rest||0});
+  if(f.kind==='katana'&&running&&net.hold&&!staged()){const q=inSaya(f,0);f.hand=[...q[0]];f.dir=v3.norm(q[1]);f.saya=1;} // each round begins with the sword at his hip
+  if(f.saya){const h=sayaOf(f);f.edge=[SAYA_EDGE*h[6],SAYA_EDGE*h[7],SAYA_EDGE*h[8]];f.home=true;}
   f.feet=stanceOf(f).feet.map(([x,z],i)=>{const[wx,wz]=toWorld(f,x,z);return{x:wx,z:wz,yaw:yaw-stanceOf(f).toe[i],t:1,fx:wx,fz:wz,fy:0,dur:.25};});
 }
 function moveFeet(f,style,ph,dt){
-  const v=f.speed,sp=Math.hypot(...v),vl=toLocal(f,f.x+v[0],f.z+v[1]),cut=ph.s==='strike',B=style.body;
-  const dur=cut||f.trip>.5?.15:Math.max(.19,.31-.04*sp),back=f.stag*.17;
+  const v=f.speed,sp=Math.hypot(...v),vl=toLocal(f,f.x+v[0],f.z+v[1]),cut=ph.s==='strike',B=style.body,S0=stanceOf(f);
+  const dur=cut||f.trip>.5?.15:Math.max(.19,.32-.04*sp)*S0.gait.time,back=f.stag*.17;
   const run=Math.min(1,Math.abs(vl[1])/2.2),shut=1-.9*run; // at a walk the legs pass each other; standing, he keeps a fighting stance
   const step=Math.max(0,f.lunge),load=Math.max(0,-f.lunge),S=stanceOf(f),lead=S.front,ls=lead?1:-1;
   const homes=S.feet.map(([x,z],i)=>[x*style.wide*(ph.s==='windup'?1.06:1-.3*run)+f.nudge[i][0]+(i===lead?f.roll*.4:0),
@@ -1793,6 +1806,7 @@ function turnEdge(f,E,ph,dx,dy,dt){
   else if(twin){if(ph.s==='windup'){const to=across(v3.sub([dx*.25,.12-dy*.18,1.15],f.dir),v3.norm(f.dir)),late=E.dur-E.t<.10?1.2:.4;if(to)want=v3.add(want,v3.mul(to,late*(v3.dot(to,want)<0?-1:1)));w=late>1?14:10;}else if(ph.s==='recover'&&f.was==='strike'&&E.t<.15)want=f.edge;}
   else if(ph.s==='windup'){want=v3.add(v3.sub([dx*.25,.12-dy*.18,1.15],f.dir),[0,-.95*Math.abs(dx),0]);w=14;}
   else if(E.block&&ph.s==='idle'||ph.s==='parry'){want=dy<0?[0,1,.7]:[dx*1.15,0,.85];w=18;}
+  else if(f.saya>.3){const h=sayaOf(f);want=[SAYA_EDGE*h[6],SAYA_EDGE*h[7],SAYA_EDGE*h[8]];w=20;} // the curve of the blade follows the scabbard
   else if(E.cheer||E.down)want=[0,0,1];
   else if(ph.s==='recover'&&f.was==='strike'&&E.t<.15)want=f.edge;
   const d=v3.norm(f.dir),a=across(f.edge,d)||across([0,-1,.3],d)||across([1,0,0],d);let b=across(want,d);f.edge=a;if(!b)return;if(twin&&v3.dot(a,b)<0)b=v3.mul(b,-1);
@@ -1803,8 +1817,9 @@ function easeFigure(f,E,other,dt,side=d=>d,adjust){ // E: the fighter shown; sid
   const want=Math.atan2(E.x-other.x,E.z-other.z), dir=side(E.dir), S=stanceOf(f), rest=f.shield?REST1:S.rest;
   if(f.who!==E)startMotion(f,E,want,rest);
   if(!dt)return;
+  if(f.stop>0){if(f.fresh)f.fresh=false;else{f.stop-=dt;f.x=E.x;f.z=E.z;f.woke=true;return;}} // held: he picks up where he was
   const style=STYLE[f.axe?'axe':f.kind]||STYLE.longsword, ph=phaseOf(E), [dx,dy]=vec(dir), now=last/1000;
-  const fresh=ph.s!==f.phase||E.n!==f.blow;if(fresh)f.was=f.phase;f.phase=ph.s;f.blow=E.n;
+  const fresh=ph.s!==f.phase||E.n!==f.blow;if(fresh){f.was=f.phase;f.since=0;f.from=0;}f.since=(f.since||0)+dt;f.phase=ph.s;f.blow=E.n;
   f.cut=ph.s==='strike';
   if(E.counter>0&&!f.jab){f.jab=.16;f.jabDir=[...f.dir];}else if(!(E.counter>0)&&!(f.jab>0))f.jab=0;
   // speed over the floor
@@ -1827,54 +1842,61 @@ function easeFigure(f,E,other,dt,side=d=>d,adjust){ // E: the fighter shown; sid
   else if((other.whiff||0)<f.near)f.near=other.whiff||0;
   f.flinch*=Math.exp(-3.4*dt);
   // the pose he is reaching for
-  let pose=rest,w=8.5,turn=4.5,z=style.firm;
+  let pose=rest,w=8.5,turn=4.5,z=style.firm,saya=0,home=false;
   if(ph.s==='windup'&&E.kind==='break'){const q=Math.min(1,E.t/E.dur);pose=[v3.add(BREAK3[0],[Math.sin(now*58)*.010*q,Math.sin(now*77)*.008*q-.05*q,-.05*q]),BREAK3[1]];w=8;turn=12;}
   else if(ph.s==='windup'){const q=Math.min(1,E.t/E.dur),b=S.wind[dir];w=Math.max(15.5,4.6/E.dur);turn=13;
-    pose=[v3.add(b[0],[dx*.05*q,-dy*.035*q,-.07*q]),v3.add(b[1],[0,0,-.22*q])];} // keeps drawing back until he lets go
+    const c=smoothly(q*1.25);
+    pose=[v3.add(b[0],[dx*.075*c,-dy*.05*c,-.105*c]),v3.add(b[1],[dx*.10*c,dy*.05*c,-.34*c])];} // keeps drawing back until he lets go
   else if(ph.s==='parry'){const q=S.guard[dir];pose=[v3.add(q[0],[0,.02,.14]),q[1]];w=32;turn=14;}
   else if(ph.s==='stagger'){pose=[v3.add(STAGGER3[0],[Math.sin(now*7)*.05,Math.sin(now*9)*.03,0]),STAGGER3[1]];w=9;z=.6;turn=2;}
   else if(ph.s==='recover'){
     const end=swept(dx,dy,S.follow,S.push);w=7.5;
-    if(f.was==='strike'&&E.dur!==RULES.blocked&&E.t<.15){pose=[v3.add(end[0],[-dx*.05,dy*.04,-.03]),v3.add(end[1],[-dx*.2,-.1,-.1])];w=9;} // follow through before coming back
+    if(f.was==='strike'&&E.dur!==RULES.blocked){const t=f.since; // the blade runs on past him, slows, and comes round in an arc instead of straight back
+      if(t<.17){pose=[v3.add(end[0],[-dx*.085,dy*.05,-.05]),v3.add(end[1],[-dx*.42,dy*.12-.10,-.34])];w=8.5;z=.8;}
+      else{const k=smoothly((t-.17)/.24);pose=[v3.add(v3.mix(end[0],rest[0],k),[-dx*.10*Math.sin(k*3.14),(dy<0?-.06:.07)*Math.sin(k*3.14),-.04*Math.sin(k*3.14)]),v3.add(v3.mix(end[1],rest[1],k),[-dx*.30*Math.sin(k*3.14),.10*Math.sin(k*3.14),0])];w=10;z=.9;}}
     if(fresh&&f.was==='strike'&&E.dur===RULES.blocked){f.v.hand=[dx*2.4,-dy*1.6,-1.8];f.spin=v3.mul(f.spin,-.35);f.v.lean=-1.4;} // the blow rebounds off his guard
   }
   else if(E.block&&ph.s==='idle'){pose=f.shield?rest:S.guard[dir];w=22;turn=9;}
   else if(ph.s==='idle')pose=[v3.add(rest[0],[Math.sin(now*.9)*.012,Math.sin(now*1.55)*.010,0]),v3.add(rest[1],[Math.sin(now*.8)*.035,0,Math.sin(now*1.1)*.03])];
   if(ph.s==='idle'&&!E.down&&!E.cheer)pose=[v3.add(pose[0],[f.weight*.016,air0*.010-f.tired*(E.block?.01:.035),-f.tired*.01]),v3.add(pose[1],[f.poise*.05*life.size*(calm?1:0),air0*.012,0])];
-  if(ph.s==='idle'||ph.s==='windup'){const q=(f.gait||0)*(E.block||ph.s==='windup'?.45:1);pose=[v3.add(pose[0],[q*.085,-(f.step||0)*.028,Math.abs(q)*-.02]),v3.add(pose[1],[q*.16,0,-(f.step||0)*.07])];}
+  if(ph.s==='idle'||ph.s==='windup'){const q=(f.gait||0)*(E.block||ph.s==='windup'?.45:1);const g=.55+.55*S.gait.sway;pose=[v3.add(pose[0],[q*.10*g,((f.step||0)-.5)*-.045*g*(f.go||0),Math.abs(q)*-.02]),v3.add(pose[1],[q*.20*g,((f.step||0)-.5)*.10*g*(f.go||0),-(f.step||0)*.07])];}
   if(adjust&&!fall)pose=adjust(pose,ph)||pose;
   if(E.down){pose=f.axe?[[.05,.84,.50],[0,-1,.05]]:[[.04,1.02,.50],[0,-1,.03]];w=7;z=.95;turn=0;} // leans on his weapon
-  else if(E.cheer){pose=[[.10,1.68+Math.sin(now*2.4)*.02,.20],[.10+Math.sin(now*1.3)*.03,1,.05]];w=6.5;z=.8;}
+  else if(ph.s==='idle'&&!E.block){const r=ceremony(f,E,rest,now);if(r){pose=r.pose;w=r.w;z=r.z||1;saya=r.saya||0;home=!!r.home;}}
+  f.home=home;
+  f.joy=E.cheer?(f.joy||0)+dt:0;springTo(f,'saya',saya,14,1,dt);
   if(f.jab>0&&ph.s==='idle'){f.jab=Math.max(.0001,f.jab-dt);if(f.jab>.001){pose=[[0,1.26,.62],[-dx*.12,.10,1]];w=34;z=.8;}}
   if(f.shield)f.sh=v3.mix(f.sh,E.block&&E.state==='idle'?SHIELD3.block[dir]:E.state==='windup'||E.state==='strike'?SHIELD3.swing:SHIELD3.rest,1-Math.exp(-(E.block?20:9)*dt));
   // being hit, or catching a blow on the guard, shoves him
-  if(E.hp<f.hp-.5){const k=other.dir!=null?vec(side(other.dir))[0]:0;f.hurt=1;f.v.lean=(f.v.lean||0)-3.4;f.v.roll=(f.v.roll||0)+k*2.6;f.v.hand=v3.add(f.v.hand||[0,0,0],[-k*1.1,-.5,-.9]);f.v.pel=v3.add(f.v.pel||[0,0,0],[-k*.5,-.35,-.8]);}
+  if(E.hp<f.hp-.5){const k=other.dir!=null?vec(side(other.dir))[0]:0;f.hurt=1;f.hurtX=k;f.v.lean=(f.v.lean||0)-4.8;f.v.roll=(f.v.roll||0)+k*3.8;f.v.turnUp=(f.v.turnUp||0)-k*5;f.v.hand=v3.add(f.v.hand||[0,0,0],[-k*1.3,-.7,-1.1]);f.v.pel=v3.add(f.v.pel||[0,0,0],[-k*.6,-.45,-.9]);}
   if(E.block&&E.st<f.st-8){f.v.hand=v3.add(f.v.hand||[0,0,0],[-dx*.9,dy*.5,-1.5]);f.v.lean=(f.v.lean||0)-1.1;f.v.pel=v3.add(f.v.pel||[0,0,0],[0,-.25,-.4]);}
   f.hp=E.hp;f.st=E.st;f.hurt*=Math.exp(-6*dt);
   if(S.slide)springTo(f,'slide',E.state==='stagger'?0:fall||ph.s==='windup'&&E.kind==='break'?.06:E.block&&ph.s==='idle'||ph.s==='parry'?S.slide.guard:S.slide[ph.s]??S.slide.rest,f.cut?26:12,1,dt);else f.slide=0; // the top hand runs along the haft
   // hands and weapon
   if(f.cut){
     if(fresh||!f.s0)f.s0=[[...f.hand],[...f.dir]];
-    const m=Math.pow(ph.m,1.3),[,mid0]=[0,[[dx*.06,1.24-dy*.06,.60],[dx*.25,.12-dy*.18,1.15]]],end=swept(dx,dy,S.follow,S.push);mid0[0][2]+=S.push||0;
+    if(f.woke){f.from=[f.at||0,ph.m];}const pm=f.from?f.from[0]+(1-f.from[0])*Math.min(1,Math.max(0,(ph.m-f.from[1])/Math.max(.05,1-f.from[1]))):ph.m;f.at=pm; // after a held picture the cut goes on from there and still ends on time
+    const m=Math.pow(pm,1.3),[,mid0]=[0,[[dx*.06,1.24-dy*.06,.60],[dx*.25,.12-dy*.18,1.15]]],end=swept(dx,dy,S.follow,S.push);mid0[0][2]+=S.push||0;
     const ride=[f.pel[0]*.4,(f.pel[1]-.94)*.5,f.pel[2]*.55],h=bend(f.s0[0],v3.add(mid0[0],ride),v3.add(end[0],ride),m),d=v3.norm(bend(f.s0[1],mid0[1],end[1],m));
     f.v.hand=capped(v3.mul(v3.sub(h,f.hand),1/dt),7);f.spin=capped(v3.mul(v3.cross(f.dir,d),1/dt),16);f.hand=h;f.dir=d;
   }else{
     const up=1-f.knee,carry=[f.pel[0]*.6*up,(f.pel[1]-.94)*.7*up,f.pel[2]*.5*up];
-    springTo(f,'hand',v3.add(pose[0],carry),w*style.quick,z,dt);spinTo(f,pose[1],w*.92*style.quick,z,dt); // the blade trails the hands a little
+    if(ph.s==='windup'||ph.s==='recover'||ph.s==='idle'&&!E.block)w*=.42+.58*smoothly(f.since/(ph.s==='windup'?.09:.20)); // muscles take up the load; nothing starts at full speed
+    springTo(f,'hand',v3.add(pose[0],carry),w*style.quick,z,dt);spinTo(f,pose[1],w*.90*style.quick,z*.96,dt); // the blade trails the hands a little
   }
   {const long=f.axe?.84:1,low=(.03-f.hand[1])/long;if(f.dir[1]<low){const k=Math.sqrt((1-low*low)/Math.max(1e-4,f.dir[0]**2+f.dir[2]**2));f.dir=[f.dir[0]*k,low,f.dir[2]*k];f.spin=v3.mul(f.spin,.6);}} // the point stays out of the floor
-  turnEdge(f,E,ph,dx,dy,dt);
+  f.woke=false;turnEdge(f,E,ph,dx,dy,dt);
   // he turns to follow you, a little late, so circling shows his side
   let off=Math.atan2(Math.sin(want-f.yaw),Math.cos(want-f.yaw));f.v.yaw=(f.v.yaw||0)+(turn*turn*off-2*turn*(f.v.yaw||0))*Math.min(dt,.03);f.yaw+=f.v.yaw*dt;
   off=Math.atan2(Math.sin(want-f.yaw),Math.cos(want-f.yaw));if(Math.abs(off)>1.15)f.yaw=want-Math.sign(off)*1.15;f.off=Math.max(-1.15,Math.min(1.15,off));
   // legs, then the body riding on them
   springTo(f,'knee',E.down?1:0,E.down?6:5,.95,dt);const K=Math.max(0,Math.min(1,f.knee)),B=style.body;
   // weight: sink onto the back foot while drawing back, then drive off it a moment before the arms go
-  const left=ph.s==='windup'?E.dur-E.t:9,push=ph.s==='windup'&&E.kind!=='break'&&left<.13,wind=ph.s==='windup'&&!push?Math.min(1,E.t/(E.dur*.6)):0;
+  const left=ph.s==='windup'?E.dur-E.t:9,push=ph.s==='windup'&&E.kind!=='break'&&left<.14,wind=ph.s==='windup'&&!push?smoothly(E.t/(E.dur*.62)):0;
   if(E.whiff===E.n&&f.whiff!==E.n&&ph.s!=='strike'&&ph.s!=='windup'){f.whiff=E.n;f.trip=1;f.tripDir=dx;} // nothing stopped the blow, so it pulls him along
   else if(E.whiff!==E.n)f.whiff=-1;
   if(f.trip>0)f.trip=E.state==='windup'||fall?0:Math.max(0,f.trip-dt/(.34+.16*B));
-  const trip=f.trip*f.trip*(3-2*f.trip),early=ph.s==='recover'&&f.was==='strike'&&E.t<.15,drive=f.cut||f.jab>.001?1.1:push?.75:early?.9:trip>.3?.7:-.75*wind;
+  const trip=f.trip*f.trip*(3-2*f.trip),early=ph.s==='recover'&&f.was==='strike'&&E.dur!==RULES.blocked&&f.since<.19,drive=f.cut||f.jab>.001?1.15:push?.75:early?1:trip>.3?.7:-1*wind;
   springTo(f,'lunge',drive,f.cut||push?24:trip>.3?12:9,1,dt);springTo(f,'stag',E.state==='stagger'&&!E.down?Math.min(1,(E.dur-E.t)*2.5):0,13,.9,dt);
   moveFeet(f,style,ph,dt);
   // his body lags behind his feet when he sets off, and carries on when he stops
@@ -1883,25 +1905,26 @@ function easeFigure(f,E,other,dt,side=d=>d,adjust){ // E: the fighter shown; sid
   const L=f.feet.map(q=>toLocal(f,q.x,q.z)),air=f.feet.map(q=>q.t<1?Math.sin(q.t*Math.PI):0),sp=Math.min(3.2,Math.hypot(...f.speed)),go=Math.min(1,sp/1.4);
   const low=Math.max(0,1.15-f.hand[1]),drop=Math.max(0,f.lunge),load=Math.max(0,-f.lunge);f.ahead=vl[1]<-.3?-.7:1;
   const lead=S.front,ls=lead?1:-1;f.heel=S.heel*(1-go)*(1-K)+(.62-S.heel)*drop; // the back heel comes up as he drives off it
-  let y=.985-.050-S.low*(1-K)-.055*drop*B-.045*load*B-.012*sp-.05*low-.06*f.stag-.05*trip*B-.05*f.hurt+(Math.max(...air)-.6)*.034*go+air0*.004-Math.abs(f.weight)*.007-.012*f.tired;
+  const G=S.gait,loose=S.bounce&&!E.down?S.bounce*(1-.75*go)*(1-K)*(ph.s==='idle'?E.block?.35:1:ph.s==='recover'?.4:.1):0;f.hop=(f.hop||0)+dt*(8.6+1.6*f.tired);const hop=loose*(Math.abs(Math.sin(f.hop))-.62)*1.5; // up on his toes and down again
+  let y=.985-.050-S.low*(1-K)-.062*drop*B-.052*load*B-.006*sp-.05*low-.06*f.stag-.05*trip*B-.05*f.hurt+(Math.max(...air)-.55)*.052*G.bob*go+hop+air0*.005-Math.abs(f.weight)*.007-.012*f.tired;
   L.forEach((q,i)=>{const s=i?1:-1,far=Math.hypot(q[0]-f.pel[0]-s*.10,q[1]-f.pel[2]);if(f.feet[i].t>=1)y=Math.min(y,.185+(i===lead?0:.10*drop+.15*f.heel)+Math.sqrt(Math.max(.3,.862*.862-far*far)));});
   y+=(.60-y)*K;
-  springTo(f,'pel',[(air[0]-air[1])*(.034+.012*go)+(L[0][0]+L[1][0])*.22+f.weight*.034-ls*.045*load+gain[0]*-.018,y,(.17*drop-.13*load+.10*trip)*B+(L[0][1]+L[1][1])*.25-.09*f.stag-.08*f.hurt-gain[1]*.022],f.cut?22:14,.88,dt);
+  springTo(f,'pel',[(air[0]-air[1])*(.034+.016*go)*G.sway+(L[0][0]+L[1][0])*.22+f.weight*.034+loose*1.5*Math.sin(f.hop*.5)-ls*.050*load+gain[0]*-.018,y,(.20*drop-.17*load+.10*trip)*B+(L[0][1]+L[1][1])*.25-.09*f.stag-.08*f.hurt-gain[1]*.022],f.cut?22:14,.88,dt);
   const stride=(L[1][1]-L[0][1])+(S.feet[0][1]-S.feet[1][1])*style.wide*(1-.9*Math.min(1,Math.abs(vl[1])/2.2)),square=1-.8*go; // standing, he keeps his leading side toward you
-  f.gait=-stride*go;f.step=Math.max(...air)*go;
-  springTo(f,'hipYaw',f.weight*.06-ls*S.turn*square+(f.cut||early?-dx*.62*B:push?-dx*.30*B:f.hand[0]*(.72+.25*wind))-stride*.34,f.cut||push?24:13,.86,dt); // hips turn first
-  springTo(f,'turnUp',-ls*S.turn*.5*square+f.hand[0]*1.75+(f.cut?-dx*.34:0)+stride*.13-(f.tripDir||0)*.22*trip,f.cut?32:19,.86,dt);          // shoulders follow, then the arms
-  springTo(f,'lean',S.lean-air0*.022+.09*f.tired-.22*f.flinch+(.20*drop-.10*load)*B+.04*Math.max(-2,Math.min(2.4,vl[1]))+.075*gain[1]-.34*f.stag+Math.sin(now*8)*.05*f.stag+.16*low*(1-K)+.30*K+.24*trip*B+(dy<0&&ph.s==='windup'?-.10*wind*B:0),13,.72,dt);
-  springTo(f,'roll',f.weight*.035-.030*Math.max(-2.5,Math.min(2.5,vl[0]))-.055*gain[0]+(air[1]-air[0])*(.018+.022*go)-(f.cut||early?dx*.07*B:0)+dx*.05*wind*B-(f.tripDir||0)*.10*trip*B+Math.sin(now*6)*.05*f.stag,12,.72,dt);
+  f.gait=-stride*go;f.step=Math.max(...air)*go;f.go=go;
+  springTo(f,'hipYaw',f.weight*.06-ls*S.turn*square+(f.cut||early?-dx*.80*B:push?-dx*.42*B:f.hand[0]*(.72+.25*wind)+dx*.20*wind*B)-stride*(.34+.10*G.sway),f.cut||push?24:ph.s==='recover'?10:13,.84,dt); // hips turn first
+  springTo(f,'turnUp',-ls*S.turn*.5*square+f.hand[0]*1.75+(f.cut?-dx*.44:early?-dx*.30:dx*.26*wind)+stride*(.16+.16*G.sway)+loose*4*Math.sin(f.hop*.5+.6)-(f.tripDir||0)*.22*trip,f.cut?32:ph.s==='recover'?12:18,.82,dt);          // shoulders follow, then the arms
+  springTo(f,'lean',S.lean-air0*.022+.09*f.tired-.22*f.flinch+(.25*drop-.14*load)*B+.04*Math.max(-2,Math.min(2.4,vl[1]))+.075*gain[1]-.34*f.stag+Math.sin(now*8)*.05*f.stag+.16*low*(1-K)+.30*K+.24*trip*B+(ph.s==='windup'?dy<0?-.13*wind*B:dy>0?.10*wind*B:0:0)+(early&&dy<0?.10*B:0),13,.70,dt);
+  springTo(f,'roll',f.weight*.035-.030*Math.max(-2.5,Math.min(2.5,vl[0]))-.055*gain[0]+(air[1]-air[0])*(.018+.030*go)*G.sway+loose*2.2*Math.sin(f.hop*.5)-(f.cut||early?dx*.10*B:0)+dx*.075*wind*B-(f.tripDir||0)*.10*trip*B+Math.sin(now*6)*.05*f.stag,12,.72,dt);
   springTo(f,'sway',Math.max(-.8,Math.min(.8,-vl[1]*.13-f.lunge*.34-gain[1]*.06+Math.sin(now*1.1)*.05+(air[0]-air[1])*.06)),7.5,.32,dt); // cloth swings on after he stops
 }
 function legsOf(f){ // feet in the figure's own space; a plain stance when nothing has moved yet
   const S=stanceOf(f);if(!f.feet)return S.feet.map(([x,z],i)=>({p:[x,.085,z],yaw:S.toe[i],pitch:0}));
   const sp=Math.min(1,Math.hypot(...f.speed)/1.6+.25);
   return f.feet.map((q,i)=>{const[x,z]=toLocal(f,q.x,q.z),up=q.t<1?Math.sin(q.t*Math.PI):0;
-    let pitch=q.t<1?(q.t<.5?Math.sin(q.t*2*Math.PI)*.6:Math.sin(q.t*2*Math.PI)*.45*(f.ahead??1))*sp:0;const trailing=Math.max(0,-(z-f.pel[2])-.26);if(q.t>=1)pitch=Math.min(.75,Math.max(trailing*2.4,i!==S.front?f.heel||0:0)); // the back heel lifts before it leaves the floor
+    let pitch=q.t<1?(q.t<.5?Math.sin(q.t*2*Math.PI)*.75:Math.sin(q.t*2*Math.PI)*.52*(f.ahead??1))*sp*Math.min(1,.35+.65*S.gait.lift):0;const trailing=Math.max(0,-(z-f.pel[2])-.26);if(q.t>=1)pitch=Math.min(.75,Math.max(trailing*2.4,i!==S.front?f.heel||0:0)); // the back heel lifts before it leaves the floor
     if(i!==S.front&&f.knee>.02)pitch+=(1.05-pitch)*f.knee;
-    return{p:[x,.085+up*(.035+.055*sp)+Math.max(0,pitch)*.15,z],yaw:f.yaw-q.yaw,pitch};});
+    return{p:[x,.085+up*(.030+.075*sp)*S.gait.lift+Math.max(0,pitch)*.15,z],yaw:f.yaw-q.yaw,pitch};});
 }
 // where an elbow points, judged from the chest: down and a little back when the hand is low, outward when it crosses the body,
 // out and forward when it is raised. Never inside his own ribs.
@@ -1928,18 +1951,39 @@ function weaponParts(kind,base,put){
   put('gem','gem',join(base,at3(0,.004,.013)));put('gem','gem',join(base,at3(0,-.297,.019)));put('gem','gem',join(base,at3(0,.004,-.013)));
 }
 const TWIST=.72; // radians the chest can turn past the hips
+const pelvisOf=f=>join(at3(...(f.pel||[0,.95,0])),join(rotY(f.hipYaw??f.hand[0]*.45),join(rotX((f.lean??.07)*.25),rotZ((f.roll||0)*.4))));
+const sayaOf=f=>join(pelvisOf(f),join(at3(.215,.03,.02),join(rotX(.95),rotZ(.16)))); // where the samurai's scabbard hangs; it points down and back
+const SAYA_EDGE=-1;
+const inSaya=(f,out)=>{const h=sayaOf(f),up=[h[3],h[4],h[5]];const t=.13*Math.min(1,out/.3);return[apply(h,[0,.055+out,-.026+t*.10]),v3.norm([-up[0]-h[6]*t,-up[1]-h[7]*t,-up[2]-h[8]*t])];}; // the sword in line with it, drawn out by so many metres
+function ceremony(f,E,rest,now){ // before a round and after the last one. Looks only; the first swing always comes first
+  const kind=f.kind,wait=running&&net.hold&&net.note==='count'&&!staged()?net.count:0;
+  if(kind==='katana'){
+    if(E.cheer){const t=f.joy; // flicks the blade clean, turns it to his hip and slides it home
+      if(t<.55){const k=smoothly(t/.22);return{pose:[v3.mix(rest[0],[-.34,1.00,.34],k),v3.mix(rest[1],[-.62,-.55,.50],k)],w:15,saya:0};}
+      if(t<1.05)return{pose:[[.13,1.17,.46],[.55,-.52,-.30]],w:9,saya:.6};
+      const k=smoothly((t-1.05)/.85);return{pose:inSaya(f,.58*(1-k)),w:20,saya:1,home:t>2.05};}
+    if(wait>.75)return{pose:inSaya(f,0),w:26,saya:1,home:true};
+    if(wait>.42)return{pose:inSaya(f,.55*smoothly((.75-wait)/.33)),w:26,saya:1};
+    if(wait>.25)return{pose:[[-.02,1.18,.50],[.86,.10,.30]],w:17,saya:.3};return null;}
+  if(kind==='axe'){
+    if(E.cheer){const b=Math.abs(Math.sin(f.joy*4.6));return{pose:[[.04,1.42+.24*b,.24],[-.30,1,.05+.1*b]],w:11,z:.75};}
+    if(wait>.45)return{pose:[[-.05,1.24+.05*Math.sin(now*11),.36],[-.42+.10*Math.sin(now*11),.90,.20]],w:12,z:.7};return null;}
+  if(E.cheer)return f.joy<1.5?{pose:[[.06,1.66,.18],[.04,1,.04]],w:7,z:.85}:{pose:[[0,1.20,.33],[0,1,.03]],w:6,z:.95}; // high, then the salute
+  if(wait>.55)return{pose:[[0,1.24,.32],[0,1,.03]],w:10,z:.95};return null;
+}
 function figureParts(f,wear=LOOKS.knight,kind='longsword'){ // lays the armor out on the joints
-  const out=[],put=dresser(out,wear);
+  const out=[],put=dresser(out,wear);let hand=f.hand;
   const br=breathOf(f),dir=v3.norm(f.dir),pel=f.pel||[0,.95,0],lean=f.lean??.07,hip0=f.hipYaw??f.hand[0]*.45,up0=f.turnUp??f.hand[0]*1.9;
-  const pelvis=join(at3(...pel),join(rotY(hip0),join(rotX(lean*.25),rotZ((f.roll||0)*.4))));
+  const pelvis=pelvisOf(f);
   const waist=join(pelvis,at3(0,.065,0)),turn=up0-hip0,twist=TWIST*Math.tanh(turn/TWIST); // a spine only turns so far
   const chest=join(waist,join(rotY(twist),join(rotX(lean*.8),rotZ((f.roll||0)*.8))));
   const ch=(x,y,z)=>apply(chest,[x,y,z]),lift=Math.max(0,f.hand[1]-1.35)*.10+br*.007; // shoulders rise with raised arms
   const grips=[[-1,-.015+(f.slide||0)],[1,kind==='axe'?-.265:-.135]],shoulder=(s,y)=>{ // each shoulder slides toward its hand
-    const a=ch(s*.225,.385+lift,-.005),d=v3.sub(v3.add(f.hand,v3.mul(dir,y)),a),l=Math.hypot(...d);return v3.add(a,v3.mul(d,Math.max(0,Math.min(.065,(l-.48)*.5))/l));};
+    const a=ch(s*.225,.385+lift,-.005),d=v3.sub(v3.add(hand,v3.mul(dir,y)),a),l=Math.hypot(...d);return v3.add(a,v3.mul(d,Math.max(0,Math.min(.065,(l-.48)*.5))/l));};
   { // and the upper back follows when a hand would otherwise leave the weapon
-    let pull=[0,0,0];for(const[s,y]of grips){const d=v3.sub(v3.add(f.hand,v3.mul(dir,y)),shoulder(s,y)),l=Math.hypot(...d);if(l>.60)pull=v3.add(pull,v3.mul(d,(l-.60)/l));}
-    pull=capped(pull,.10);for(let i=0;i<3;i++)chest[9+i]+=pull[i];
+    let pull=[0,0,0];for(const[s,y]of grips){const d=v3.sub(v3.add(hand,v3.mul(dir,y)),shoulder(s,y)),l=Math.hypot(...d);if(l>.60)pull=v3.add(pull,v3.mul(d,(l-.60)/l));}
+    pull=capped(pull,.12);for(let i=0;i<3;i++)chest[9+i]+=pull[i];
+    if(f.saya<.02||f.saya==null)for(let t=0;t<4;t++){let most=0,by=null;for(const[s,y]of grips){const d=v3.sub(shoulder(s,y),v3.add(hand,v3.mul(dir,y))),l=Math.hypot(...d);if(l-.605>most){most=l-.605;by=v3.mul(d,1/l);}}if(!by)break;hand=v3.add(hand,v3.mul(by,most));}
   }
   // legs
   legsOf(f).forEach((q,i)=>{const s=i?1:-1,hip=apply(pelvis,[s*.10,-.10,0]),knee=[Math.sin(q.yaw)*.8+s*.05,0,Math.cos(q.yaw)];
@@ -1956,26 +2000,26 @@ function figureParts(f,wear=LOOKS.knight,kind='longsword'){ // lays the armor ou
   put('leather','belt',waist);put('brass','buckle',waist);
   // head keeps watching you even when the body lags behind
   const neckAt=ch(0,.475,0);put('mail','neck',join(chest,at3(0,.53,0)));put('steel','gorget',join(chest,at3(0,.475,0)));
-  const head=join(at3(neckAt[0],neckAt[1]+.105,neckAt[2]+.012),join(rotY(-Math.max(-1.1,Math.min(1.1,f.off||0))+f.hand[0]*.12),join(rotX(.05+lean*.3-.35*(f.hurt||0)-.30*(f.flinch||0)+br*.012+.07*(f.tired||0)+.42*(f.knee||0)),rotZ((f.roll||0)*.35))));
+  const head=join(at3(neckAt[0],neckAt[1]+.105,neckAt[2]+.012),join(rotY(-Math.max(-1.1,Math.min(1.1,f.off||0))+f.hand[0]*.12),join(rotX(.05+lean*.3-.46*(f.hurt||0)-.30*(f.flinch||0)+br*.012+.07*(f.tired||0)+.42*(f.knee||0)),rotZ((f.roll||0)*.35+(f.hurtX||0)*.26*(f.hurt||0)))));
   f.headAt=head;if(f.crown)out.push(...crownParts(wear.crown,join(head,crownSeat(f.crown))));if(wear.crest)out.push(...crestParts(wear.crest,wear.model,head));
   put('steel','helm',head);put('black','slit',head);put('brass','helmTrim',head);
   if(wear.hero){put('blue','plume',join(head,rotX((f.sway||0)*.25)));put('brass','plumeBase',head);}
   // sword, then both arms reach for its grip
   let side=v3.cross(dir,[0,0,1]);if(Math.hypot(...side)<.2)side=[1,0,0];
-  const edge=(f.edge||kind==='katana')&&(across(f.edge||EDGE_REST,dir)||across([1,0,0],dir)),sword=along(f.hand,dir,edge?v3.cross(dir,edge):v3.add(v3.cross(side,dir),[0,0,.001])),S=y=>join(sword,at3(0,y,0));
+  const edge=(f.edge||kind==='katana')&&(across(f.edge||EDGE_REST,dir)||across([1,0,0],dir)),sword=along(hand,dir,edge?v3.cross(dir,edge):v3.add(v3.cross(side,dir),[0,0,.001])),S=y=>join(sword,at3(0,y,0));
   const base=S(.055);
-  weaponParts(kind,base,put);
+  weaponParts(kind,base,f.home?(m,shape,...a)=>{if(shape!=='katana')put(m,shape,...a);}:put); // fully home, the blade is inside the scabbard
   let reach=0,shieldF=null;
   if(f.shield){const c=f.sh,n=v3.norm([c[0]*.55,Math.max(0,c[1]-1.3)*1.1-Math.max(0,1-c[1])*.5,1]);shieldF=along(c,[0,1,.02],n);
     put('shield','shieldFace',shieldF);put('leather','shieldRim',shieldF);put('steel','shieldBoss',shieldF);}
   for(const[s,y]of grips){
-    const carry=shieldF&&s>0,sh=shoulder(s,y),grip=carry?apply(shieldF,[0,0,-.045]):apply(sword,[0,y,0]);
+    const carry=shieldF&&s>0,sh=shoulder(s,y),tuck=s>0&&f.saya>.02?Math.min(1,f.saya):0,grip=carry?apply(shieldF,[0,0,-.045]):tuck?v3.mix(apply(sword,[0,y,0]),apply(sayaOf(f),[-.01,-.10,.01]),tuck):apply(sword,[0,y,0]);
     const back=v3.norm(v3.sub(sh,grip)),wrist=v3.add(grip,v3.mul(v3.norm(v3.add(back,[s*.25,-.35,-.2])),.062));
     const arm=elbowFor(f,s,chest,sh,wrist,.30,.285);
     reach=Math.max(reach,Math.hypot(...v3.sub(wrist,arm.end)));
     put('steel','upperArm',along(sh,v3.sub(arm.joint,sh),[0,0,1]));put('steel','elbow',along(arm.joint,v3.sub(arm.end,sh),[s,0,-.4]));
     const fa=along(arm.joint,v3.sub(arm.end,arm.joint),[s*.5,0,1]);put('steel','foreArm',fa);put('brass','armTrim',fa);if(wear.hero)put('leather','straps',fa);
-    const slip=v3.sub(arm.end,wrist);put('steel','fist',along(v3.add(grip,slip),carry?[0,1,.05]:dir,v3.sub(grip,arm.joint)));
+    const slip=v3.sub(arm.end,wrist);put('steel','fist',along(v3.add(grip,slip),carry?[0,1,.05]:tuck>.5?turnV(sayaOf(f),[0,-1,0]):dir,v3.sub(grip,arm.joint)));
     const up=v3.norm(v3.sub(v3.add(turnV(chest,[s*.75,.85,0]),[0,0,0]),v3.mul(v3.norm(v3.sub(arm.joint,sh)),.55)));
     const pa=along(v3.add(sh,turnV(chest,[s*.012,-.012,0])),up,turnV(chest,[0,0,1]));put('steel','pauldron',pa);put('brass','pauldronTrim',pa);
     if(wear.sam){const outw=v3.norm(turnV(chest,[s,0,.42])),hang=v3.norm(v3.add(turnV(chest,[-s*.22,.9,0]),v3.mul(v3.norm(v3.sub(arm.joint,sh)),-.45))); // big shoulder guards hang from the strap
@@ -1990,7 +2034,7 @@ function toScreen(root,p){const w=apply(root,p),[cx,cz]=toCam(w[0],w[2]);return 
 function knight3D(){
   fig.shield=foe.shield;fig.axe=foe.weapon==='axe';fig.kind=foe.weapon;
   easeFigure(fig,E,ffa?ffa.other:P,still()?0:frameDt);
-  const root=rootOf(E.x,E.z,fig.yaw);fig.crown=(ffa?ffa.crown===ffa.shown.id:crownOn()<0)?foe.model3d:null;
+  const root=rootOf(E.x+jolt(fig)*Math.cos(fig.yaw),E.z-jolt(fig)*Math.sin(fig.yaw),fig.yaw);fig.crown=(ffa?ffa.crown===ffa.shown.id:crownOn()<0)?foe.model3d:null;
   drawParts(figureParts(fig,foeLook(),foe.weapon),root,cam,fig.sway,SET.view,false,ffa?ffa.shown.see:1);
   fig.h2=toScreen(root,fig.grip);fig.t2=toScreen(root,fig.tip);fig.hit2=fig.guardAt?toScreen(root,fig.guardAt):null;
   const f=fig,e=E,tr=trails.him;late.push(()=>{const was=trails.him;trails.him=tr;trail('him',e.state==='strike',f.h2,f.t2);trails.him=was;weaponGlow(e,f.h2,f.t2);});
@@ -2062,7 +2106,7 @@ function me3D(){
     if(!P.block){const[ax,ay]=vec(aim);return self.axe?[v3.add(q[0],[.10-ax*.07,.02-ay*.05,-.04]),v3.add(q[1],[.76,.35,-.38])]:[v3.add(q[0],[-ax*.09,-ay*.07,0]),q[1]];} // leans toward where you point; the axe is held upright, so its head never hides him
     const h=q[0];if(self.axe)return[[h[0]*(P.dir>2?1.5:P.dir?1.18:1),h[1]-.02,h[2]*.92],q[1]];return[[h[0]*1.35,h[1]-.06,h[2]*.65],P.dir>2?[h[0]*2.4,-1,0]:q[1]];}); // held a little wider, so your body doesn't hide it
   V3D.edgeMe.e+=((P.state==='windup'||P.state==='strike'?.3:.14)-V3D.edgeMe.e)*.25;
-  const root=rootOf(P.x,P.z,self.yaw);
+  const root=rootOf(P.x+jolt(self)*Math.cos(self.yaw),P.z-jolt(self)*Math.sin(self.yaw),self.yaw);
   self.crown=screen==='custom'||(ffa?ffa.crown===ffa.id:crownOn()>0)?hero.model3d:null;const parts=figureParts(self,myLook(),kind);
   if(fall&&fall.crown&&fall.t>=CROWN_LIFTS&&fall.t<CROWN_LANDS){const c=crownFlight();if(c)parts.push(...crownParts((fall.won>0?myLook():foeLook()).crown,c));}
   const clear=!fall&&!(ffa&&byId(ffa.target.target)!==ME)&&(E.state==='windup'||E.state==='strike')&&(P.state==='idle'||P.state==='parry'); // turn see-through so you never hide his weapon
@@ -2784,6 +2828,7 @@ function landFrom(X){ // a blow from X lands on whoever he is facing, if that fi
 }
 function farOff(k,kind,X,T){ // two others trading blows: quieter, and no messages
   if(k==='miss'){X.f.whiff=X.f.n;return;}
+  impact(k,kind,X.fig,T===ME?self:T.fig);
   const near=busFx;if(ac)busFx=busFar;const at=from3()?chestOf(T.f):null;
   if(k==='block'){play('clash',X.w.weapon);if(at)clashFx(...at);}else if(k==='riposte'){play('ring');if(at)clashFx(...at);}else if(k==='broken')play('crash');else{play('hit',X.w.weapon,kitOf(T).model3d);if(at)hitFx(...at);}
   busFx=near;
@@ -3178,7 +3223,7 @@ function openMenu(name,title,sub,back){
 }
 const quitSaid=()=>{const t=net.said||'';net.said='';return t;}; // told once
 function showMain(){
-  $('version').textContent='Version '+PROTO+'.11'; // the part after the dot is for looks only, so both can play together
+  $('version').textContent='Version '+PROTO+'.12'; // the part after the dot is for looks only, so both can play together
   openMenu('main','Three Blades, One Crown',quitSaid());
   fig.who=self.who=null;cur=null;
 }
