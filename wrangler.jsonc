@@ -4,5 +4,10 @@
   "main": "worker.js",
   "compatibility_date": "2026-10-01",
   "durable_objects": { "bindings": [{ "name": "LOBBY", "class_name": "Lobby" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Lobby"] }]
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Lobby"] }],
+  // How many times a minute someone may connect. DOOR: each address outside Discord. HALL: everyone in Discord together.
+  "ratelimits": [
+    { "name": "DOOR", "namespace_id": "3101", "simple": { "limit": 20, "period": 60 } },
+    { "name": "HALL", "namespace_id": "3102", "simple": { "limit": 300, "period": 60 } }
+  ]
 }

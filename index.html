@@ -42,13 +42,13 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);m
 #over.main,#over.custom,#over.history,#over.guide,#over.settings{align-items:flex-start;justify-content:safe center;text-align:left;padding-inline:max(5%,var(--left)) 16px;background:linear-gradient(90deg,#10141af5 0,#10141ac8 42%,#10141a00 72%)}
 #over.main h2{font-size:50px;line-height:1.04;max-width:8.2em;text-wrap:balance}
 #nav,#custom,#history,#guide,#modes{display:none}
-#over.mode #modes{display:grid;gap:7px;width:min(320px,100%)}
+#wheres{display:none}#over.mode #modes,#over.where #wheres{display:grid;gap:7px;width:min(320px,100%)}
 #other{display:none}.three #other{display:block;margin-top:6px}.three #pips{display:none}.three #other .bar{height:7px;width:62%;margin-left:auto}#otherName{font-size:13px;color:var(--dim)}
 .three #round{white-space:pre-line;text-align:center;line-height:1.35}
 #over.main #nav{display:flex;flex-direction:column;gap:6px;width:min(300px,100%);margin-top:4px}
-#nav button,#modes button,#settings button{text-align:left;font:700 17px Georgia,serif;padding:7px 16px;background:#272e39d9}
-#nav button span,#modes button span,#settings button span{display:block;margin-top:1px;font:400 13px system-ui,sans-serif;color:var(--dim)}
-#nav button:hover,#nav button:focus-visible,#modes button:hover,#modes button:focus-visible,#settings button:hover,#settings button:focus-visible{border-color:#ffd778}
+#nav button,#modes button,#wheres button,#settings button{text-align:left;font:700 17px Georgia,serif;padding:7px 16px;background:#272e39d9}
+#nav button span,#modes button span,#wheres button span,#settings button span{display:block;margin-top:1px;font:400 13px system-ui,sans-serif;color:var(--dim)}
+#nav button:hover,#nav button:focus-visible,#modes button:hover,#modes button:focus-visible,#wheres button:hover,#wheres button:focus-visible,#settings button:hover,#settings button:focus-visible{border-color:#ffd778}
 #over.main #sub:empty,#over.history #sub,#over.guide #sub,#over.settings #sub{display:none}
 #over.history,#over.guide,#over.settings{gap:12px}
 #over.history #history,#over.guide #guide{display:grid;gap:18px;width:min(62%,520px)}
@@ -102,6 +102,46 @@ button{font:600 14px system-ui,sans-serif;background:var(--panel);color:var(--in
 button:focus-visible{outline:2px solid var(--me)}
 button[aria-pressed="true"]{background:var(--me);color:#10141a}
 p{color:var(--dim);line-height:1.5;margin:10px 0 0}
+/* touch: --s is the size of a stick, in real screen size so that it fits a thumb */
+#touch{display:none;position:absolute;inset:0;z-index:1;pointer-events:none;--s:min(clamp(112px,25vmin,188px),(100vw - 64px)/2.75);--low:calc(16px + max(var(--bottom),env(safe-area-inset-bottom,0px)))}
+.touch.fighting #touch{display:block}
+#touch,#touch *{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.touch,.touch button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}.touch{-webkit-user-select:none;user-select:none}
+#walkZone{position:absolute;left:0;bottom:0;width:42%;height:min(72%,calc(var(--s)*3));pointer-events:auto}
+#walk{position:absolute;left:calc(var(--left) + 8px);bottom:var(--low);width:var(--s);height:var(--s);border-radius:50%;box-sizing:border-box;background:#10141a66;border:2px solid #e8e4da66}
+#walk.on{border-color:#e8e4dab0;background:#10141a88}
+.knob{position:absolute;left:29%;top:29%;width:42%;height:42%;box-sizing:border-box;border-radius:50%;background:#e8e4dacc;border:2px solid #10141a99;pointer-events:none}
+#side{position:absolute;right:calc(var(--right) + 8px);bottom:var(--low);width:var(--s);height:var(--s);border-radius:50%;pointer-events:auto}
+#side::before{content:'';position:absolute;inset:-7%;border-radius:50%}
+#side svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.wedge{fill:#10141a88;stroke:#e8e4da66;stroke-width:1.2}.wedge.now{fill:#6fb3d9b8;stroke:#d7efff}#side.turn .wedge{stroke:#a9d8ff}
+.tick{fill:#e8e4daa0;pointer-events:none}.wedge.now+.tick{fill:#fff}
+@media (prefers-reduced-motion:no-preference){.wedge.now{animation:picked .24s ease-out}}@keyframes picked{0%{fill:#fff}}
+#side .knob{left:34%;top:34%;width:32%;height:32%;background:#d7efff;transition:transform .06s}
+#block,#power,#swap{position:absolute;box-sizing:border-box;padding:0;border-radius:50%;pointer-events:auto;display:grid;place-items:center;text-align:center;font:700 max(11px,calc(var(--s)*.095))/1.1 system-ui,sans-serif;color:var(--ink);background:#10141a99;border:2px solid #e8e4da80}
+#block{right:calc(var(--right) + 8px + var(--s)*1.12);bottom:var(--low);width:calc(var(--s)*.58);height:calc(var(--s)*.58);font-size:calc(var(--s)*.12)}
+#block.on{background:var(--me);border-color:#d7efff;color:#10141a}
+#power{right:calc(var(--right) + 8px + var(--s)*.98);bottom:calc(var(--low) + var(--s)*.7);width:calc(var(--s)*.5);height:calc(var(--s)*.5);color:#a2a9b4;border-color:#a2a9b480;--left:0}
+#power::after{content:'';position:absolute;inset:-2px;border-radius:50%;background:conic-gradient(#ffd77855 calc((1 - var(--left))*360deg),#0000 0);opacity:0}#power.count::after{opacity:1}
+#power.count{font-size:calc(var(--s)*.18);color:var(--ink)}
+#power.ready{color:#ffd778;border-color:#ffd778}#power.cue{background:#ffd778;color:#10141a;box-shadow:0 0 0 6px #ffd77866}
+#swap{right:calc(var(--right) + 8px + var(--s)*.36);bottom:calc(var(--low) + var(--s)*1.1);width:max(44px,calc(var(--s)*.44));height:max(44px,calc(var(--s)*.44));border-color:#ffd778;color:#ffd778}
+#power[hidden],#swap[hidden]{display:none}
+#sideZone,#tell{display:none}
+.one #touch{--s:min(clamp(136px,32vmin,216px),(100vw - 64px)/2.15)}
+.one #sideZone{display:block;position:absolute;right:0;bottom:0;width:52%;height:78%;pointer-events:auto}
+.one #side{pointer-events:none}.one #side.on .knob{transition:none}
+.one #side.guard{box-shadow:0 0 0 5px #6fb3d9,0 0 22px #6fb3d9aa}.one #side.guard .wedge.now{fill:#8fd0f5}
+.one #side.cue{box-shadow:0 0 0 6px #ffd778,0 0 26px #ffd778cc}
+.one #block,.one #power,.one #swap{display:none}
+.one #tell{display:block;position:absolute;right:calc(var(--right) + 8px);bottom:calc(var(--low) + var(--s) + 12px);min-width:var(--s);text-align:center;white-space:pre-line;font:700 max(12px,calc(var(--s)*.085))/1.35 system-ui,sans-serif;color:#c3c8d0;text-shadow:0 1px 3px #000,0 0 4px #000}
+.one #tell.ready{color:#ffd778}
+@media (max-height:340px){.one #tell.learn{right:calc(var(--right) + var(--s) + 26px);bottom:var(--low);text-align:right;min-width:0}}.one #tell.cue{color:#ffd778;font-size:max(18px,calc(var(--s)*.14))}
+.touch #menu{z-index:2;right:auto;bottom:auto;left:var(--left);top:calc(74px + var(--top));padding:0 18px;min-width:calc(56px/var(--z));min-height:calc(46px/var(--z))}
+.tiny.touch.fighting #touch,.tiny.touch #menu{display:none}
+#touch button{white-space:normal;overflow-wrap:normal}#power span{display:block;width:min-content}
+.touch #stats{left:var(--left);right:45%;top:calc(var(--top) + 74px*var(--z) + 54px);bottom:auto;padding:0;text-align:left;font-size:10px}
+.touch .forKeys,main:not(.touch) .forTouch,.one .forButtons,main:not(.one) .forOne{display:none}
 </style>
 <main>
 <h1>Three Blades, One Crown</h1>
@@ -113,18 +153,36 @@ p{color:var(--dim);line-height:1.5;margin:10px 0 0}
 <div class="stage">
  <canvas id="view" width="960" height="600" aria-hidden="true"></canvas>
  <canvas id="c" width="960" height="600" aria-label="Duel arena"></canvas>
+ <div id="touch"><div id="walkZone"></div><div id="sideZone"></div><div id="walk"><i class="knob"></i></div><div id="side"><svg viewBox="0 0 100 100" aria-hidden="true"></svg><i class="knob"></i></div><div id="tell"></div><button id="block" tabindex="-1">Block</button><button id="power" tabindex="-1"><span></span></button><button id="swap" tabindex="-1" hidden>Switch</button></div>
  <button id="menu" hidden>Menu</button>
  <div id="stats" hidden></div>
  <div id="over"><h2 id="title">Choose your fighter</h2><div id="sub">Pick who you want to play.</div>
   <div id="cards"></div>
-  <div id="nav"><button id="solo">Solo play<span>Fight the computer</span></button><button id="online">Play online<span>Duel a friend</span></button><button id="looks">Customize<span>Colors, armor, helmets and crowns</span></button><button id="setup">Settings<span>Sound, match history, how to play</span></button></div>
-  <div id="settings"><button id="past">Match history<span>Wins, losses and recent matches</span></button><button id="learn">How to play<span>Controls, abilities and rules</span></button><button id="mute">Sound<span>On</span></button><button id="quality">Graphics<span>High</span></button><button id="readout">Speed readout<span>On</span></button><label>Music<input id="musicVol" type="range" min="0" max="100"></label><label>Effects<input id="fxVol" type="range" min="0" max="100"></label></div>
+  <div id="nav"><button id="solo">Solo play<span>Fight the computer</span></button><button id="online">Play online<span>Friends, or matchmaking</span></button><button id="looks">Customize<span>Colors, armor, helmets and crowns</span></button><button id="setup">Settings<span>Sound, match history, how to play</span></button></div>
+  <div id="settings"><button id="past">Match history<span>Wins, losses and recent matches</span></button><button id="learn">How to play<span>Controls, abilities and rules</span></button><button id="mute">Sound<span>On</span></button><button id="quality">Graphics<span>High</span></button><button id="feel" class="forTouch">Touch controls<span></span></button><button id="readout">Speed readout<span>On</span></button><label>Music<input id="musicVol" type="range" min="0" max="100"></label><label>Effects<input id="fxVol" type="range" min="0" max="100"></label></div>
+  <div id="wheres"><button id="local">Local<span>Play with friends in your Discord call</span></button><button id="quick">Matchmaking<span>Meet the next player in line, from anywhere</span></button></div>
   <div id="modes"><button id="duel">Duel<span>One on one, best of three rounds</span></button><button id="three">Free for all<span>Three fighters, last one standing</span></button></div>
   <div id="version"></div>
   <div id="custom"><div id="whom"></div><div id="opts"></div><div id="note" role="status"></div></div>
   <div id="history"></div>
   <div id="guide">
-   <section><h3>Controls</h3><table><tbody>
+   <section><h3>Controls</h3><table class="forTouch forOne"><tbody>
+    <tr><th scope="row">Left thumb</th><td>Slide to step forward or back, and circle around him</td></tr>
+    <tr><th scope="row">Right thumb: slide</th><td>Choose one of five sides. It stays where you leave it</td></tr>
+    <tr><th scope="row">Push to the edge</th><td>Block that side. Ease back or let go to stop</td></tr>
+    <tr><th scope="row">Tap</th><td>Swing from the side you chose</td></tr>
+    <tr><th scope="row">Knight</th><td>Riposte: point at the side he attacks from, and tap while his weapon flashes gold</td></tr>
+    <tr><th scope="row">Samurai</th><td>Feint: tap to swing, then slide to a new side before it lands</td></tr>
+    <tr><th scope="row">Viking</th><td>Guard break: tap twice</td></tr>
+    <tr><th scope="row">Flick up fast</th><td>Switch target in a free for all</td></tr>
+    <tr><th scope="row">Menu</th><td>Pause, restart or leave. Settings has separate buttons if you prefer them</td></tr></tbody></table><table class="forTouch forButtons"><tbody>
+    <tr><th scope="row">Left stick</th><td>Step forward or back, and circle around him</td></tr>
+    <tr><th scope="row">Right stick</th><td>Slide to choose one of five sides. It stays where you leave it</td></tr>
+    <tr><th scope="row">Tap a side</th><td>Swing from that side. Tap the middle to swing from the side you chose</td></tr>
+    <tr><th scope="row">Hold Block</th><td>Block the side you chose</td></tr>
+    <tr><th scope="row">Ability button</th><td>Use your ability. It lights up when it is ready</td></tr>
+    <tr><th scope="row">Switch</th><td>Switch target in a free for all</td></tr>
+    <tr><th scope="row">Menu</th><td>Pause, restart or leave</td></tr></tbody></table><table class="forKeys"><tbody>
     <tr><th scope="row"><kbd>W</kbd> <kbd>S</kbd></th><td>Step forward or back</td></tr>
     <tr><th scope="row"><kbd>A</kbd> <kbd>D</kbd></th><td>Circle around him</td></tr>
     <tr><th scope="row">Move the mouse</th><td>Choose one of five sides. The bright arrow shows it</td></tr>
@@ -135,20 +193,20 @@ p{color:var(--dim);line-height:1.5;margin:10px 0 0}
     <tr><th scope="row"><kbd>Esc</kbd></th><td>Pause, restart or leave</td></tr></tbody></table></section>
    <section><h3>The basics</h3><ol>
     <li>Watch his weapon. It shows which side the blow comes from.</li>
-    <li>Point at that same side and hold right click to block it.</li>
+    <li>Choose that same side and hold block to stop it.</li>
     <li>He is open for a moment after you block him, so swing back.</li>
     <li>The yellow bar is stamina. Swinging and blocking use it up, and it fills again when you do neither. With too little, you can't swing.</li>
     <li>If you see "Too far", step closer before you swing.</li></ol></section>
-   <section><h3>Abilities (E)</h3><dl>
-    <dt>Knight: Riposte</dt><dd>When his weapon flashes gold, press E while pointing at the side he attacks from. He staggers, so click to strike back.</dd>
-    <dt>Samurai: Feint</dt><dd>Swing, press E before it lands, then point to a new side. The swing switches there.</dd>
+   <section><h3>Abilities<span class="forKeys"> (E)</span></h3><dl>
+    <dt>Knight: Riposte</dt><dd>When his weapon flashes gold, use it while pointing at the side he attacks from. He staggers, so swing to strike back.</dd>
+    <dt>Samurai: Feint</dt><dd>Swing, use it before the swing lands, then choose a new side. The swing switches there.</dd>
     <dt>Viking: Guard break</dt><dd>A slow, glowing blow that smashes through any block. Hit him first or step back to stop it.</dd></dl>
     <p>Abilities use stamina and take 4 seconds to recharge.</p></section>
    <section><h3>Winning</h3><p>First to two rounds wins the match, and the winner wears the crown. Health, stamina and abilities refill every round. Quitting in the middle of a match gives your crown away. Wins also unlock new looks in Customize.</p></section>
-   <section><h3>Free for all</h3><p>Three fighters, and the last one standing wins the round. First to two rounds wins. You face one enemy at a time, marked with a gold arrow, and Q turns you to the other. A red ! means the one you are not facing is about to hit you: hold any block to stop it, though it costs a little more stamina. Everyone has about one and a half times his duel health here, and stamina comes back quicker. Hits from the side do less damage. Whoever won the last round wears the crown.</p></section>
-   <section><h3>Playing online</h3><p>Share this game with your friend as a Commenter and make sure you both see the same version number. Then you both press Play online, choose the same mode and pick a fighter. A free for all needs three, but if only two of you are there, the computer can play the third.</p></section>
+   <section><h3>Free for all</h3><p>Three fighters, and the last one standing wins the round. First to two rounds wins. You face one enemy at a time, marked with a gold arrow, and <span class="forKeys">Q</span><span class="forTouch"><span class="forOne">a fast flick up</span><span class="forButtons">Switch</span></span> turns you to the other. A red ! means the one you are not facing is about to hit you: hold any block to stop it, though it costs a little more stamina. Everyone has about one and a half times his duel health here, and stamina comes back quicker. Hits from the side do less damage. Whoever won the last round wears the crown.</p></section>
+   <section><h3>Playing online</h3><p>Local is for friends in the same Discord call. You each open the game, press Play online, then Local, and choose the same mode. A free for all needs three, but if only two of you are there, the computer can play the third.</p><p>Matchmaking puts you in a waiting line and pairs you with the next player in it, from any server. When a match is over, ask for a rematch or press Next opponent.</p><p>Everyone in a match needs the same version number, shown on the main menu.</p></section>
   </div>
-  <div id="after" hidden><button id="resume" hidden>Resume</button> <button id="go">Rematch</button> <button id="back">Choose opponent</button> <button id="home">Main menu</button></div></div>
+  <div id="after" hidden><button id="resume" hidden>Resume</button> <button id="go">Rematch</button> <button id="next" hidden>Next opponent</button> <button id="back">Choose opponent</button> <button id="home">Main menu</button></div></div>
 </div>
 </main>
 <script>
@@ -221,10 +279,8 @@ const gap=()=>Math.hypot(E.x-P.x,E.z-P.z);
 const clamp=f=>{const m=HALF-.5;f.x=Math.max(-m,Math.min(m,f.x));f.z=Math.max(-m,Math.min(m,f.z));};
 function facing(){const d=gap()||1;return[(E.x-P.x)/d,(E.z-P.z)/d];} // from you to him
 function move(dt){
-  const [fx,fz]=facing(), rx=fz, rz=-fx;
-  let f=(keys.KeyW?1:0)-(keys.KeyS?1:0), r=(keys.KeyD?1:0)-(keys.KeyA?1:0);
-  const n=Math.hypot(f,r);
-  if(n){const v=CFG.moveSpeed*(P.state==='stagger'?.15:P.block||P.state!=='idle'?.5:1)*dt/n;
+  const [fx,fz]=facing(), rx=fz, rz=-fx, [f,r]=steer();
+  if(f||r){const v=CFG.moveSpeed*(P.state==='stagger'?.15:P.block||P.state!=='idle'?.5:1)*dt;
     P.x+=(fx*f+rx*r)*v;P.z+=(fz*f+rz*r)*v;walk+=dt*9;}
   clamp(P);
   if(mine){
@@ -450,8 +506,8 @@ function showMine(k,kind){
   if(k==='miss')P.whiff=P.n;
   const [ex,ey]=vec(P.dir);
   if(k==='miss')say(kind==='break'?'Guard break missed':'Too far');
-  else if(k==='block'){say(kind==='feint'?'He read your feint':mine?'Blocked by your friend':'He blocks');clashFx(...onKnight(480+ex*105,285+ey*100));play('clash',hero.weapon);shake=.12;}
-  else if(k==='riposte'){say(mine?'Your friend ripostes!':'He ripostes!');clashFx(...onKnight(480+ex*105,285+ey*100));ringFx(...spotE(),'255,215,120');hitFx(...(from3()?chestOf(P):[480,400]));play('ring');play('hit',foe.weapon,hero.model3d);play('cheer',.7);flash=.18;shake=.25;}
+  else if(k==='block'){say(kind==='feint'?'He read your feint':mine?`Blocked by your ${pal()}`:'He blocks');clashFx(...onKnight(480+ex*105,285+ey*100));play('clash',hero.weapon);shake=.12;}
+  else if(k==='riposte'){say(mine?`Your ${pal()} ripostes!`:'He ripostes!');clashFx(...onKnight(480+ex*105,285+ey*100));ringFx(...spotE(),'255,215,120');hitFx(...(from3()?chestOf(P):[480,400]));play('ring');play('hit',foe.weapon,hero.model3d);play('cheer',.7);flash=.18;shake=.25;}
   else if(k==='broken'){say('Guard broken!');ringFx(...spotE(),'255,140,50');clashFx(...spotE());play('crash');play('cheer',.8);shake=.4;}
   else{say(kind==='counter'?'Riposte!':kind==='feint'?'Feint landed!':E.broke?'Interrupted him!':'Hit!');hitFx(...spotE());play('hit',hero.weapon,foe.model3d);play('cheer',kind==='swing'?.5:.75);shake=.2;
     if(kind==='counter')ringFx(...spotE(),'255,215,120');if(kind==='feint')ringFx(...spotE(),'140,200,255');if(kind==='break'||E.broke)play('thud');}
@@ -480,7 +536,7 @@ function useAbility(){
   if(!running||paused||net.hold||ffa&&ffa.hp<=0)return;
   const id=hero.ability.id,rule=RULES[id],tired=P.st<rule.cost,cooling=()=>{if(P.cool>0){say(`Ready in ${Math.ceil(P.cool)}`);play('dull');return true;}};
   if(id==='feint'){
-    if(P.state==='idle')say('Swing first, then press E');
+    if(P.state==='idle')say(touching?'Swing first, then Feint':'Swing first, then press E');
     if(P.state!=='windup'||P.kind!=='swing')return;
     if(cooling())return;
     if(P.t>P.dur*rule.until){say('Too late to feint');play('dull');return;}
@@ -628,9 +684,9 @@ const resultText=()=>`${Math.max(match.me,match.him)} rounds to ${Math.min(match
 function showResult(){
   fall.panel=true;hideCards();
   const won=match.me>match.him;$('over').className=won?'result won':'result';
-  $('title').textContent=won?'Victory':'Defeat';$('sub').textContent=resultText()+(fall.left?' Your friend left.':'');showTally();
+  $('title').textContent=won?'Victory':'Defeat';$('sub').textContent=resultText()+(fall.left?` Your ${pal()} left.`:'');showTally();
   $('resume').hidden=true;$('go').hidden=!!fall.left;$('go').textContent='Rematch';$('back').textContent=mine||fall.left?'Leave':'Choose opponent';$('home').hidden=!!(mine||fall.left);$('menu').hidden=true;
-  $('over').style.display='flex';(fall.left?$('back'):$('go')).focus();
+  $('over').style.display='flex';$('next').hidden=!(quickOn()&&(mine||fall.left));(fall.left?$('back'):$('go')).focus();
 }
 
 // ---- Drawing ----
@@ -688,7 +744,9 @@ let eased=null;try{const q=JSON.parse(localStorage.getItem('duelPace2'));if(q&&D
 const gl=bg.getContext('webgl',{powerPreference:'high-performance',antialias:!(quality==='auto'&&eased&&eased.last)}); // on a laptop with two graphics chips, ask for the fast one
 const chip=(()=>{try{const x=gl.getExtension('WEBGL_debug_renderer_info'),n=String(gl.getParameter(x?x.UNMASKED_RENDERER_WEBGL:gl.RENDERER)),a=n.match(/^ANGLE \([^,]*, ?(.*)\)$/);return(a?a[1]:n).replace(/ ?(\(0x[0-9a-f]+\)|Direct3D.*|OpenGL.*|, ?D3D.*|vs_.*)/gi,'').trim().slice(0,48)||'unknown';}catch(e){return gl?'unknown':'none';}})();
 const noChip=/swiftshader|llvmpipe|software|basic render/i.test(chip); // no graphics card is helping: the processor draws every pixel
-const setQuality=q=>{quality=['high','auto','low'].includes(q)?q:noChip?'auto':'high';hi=quality!=='low';ease=quality!=='high';};setQuality(quality);
+const handheld=!!(window.matchMedia&&matchMedia('(pointer: coarse)').matches); // a tablet or phone
+const leastScale=handheld?Math.max(.5,Math.min(1,1.25/(window.devicePixelRatio||1))):.5; // how far Auto may ease the 3D picture off. Never coarser than the page itself on a tablet
+const setQuality=q=>{quality=['high','auto','low'].includes(q)?q:noChip||handheld?'auto':'high';hi=quality!=='low';ease=quality!=='high';};setQuality(quality);
 let glProg=null,glQuad=null,U={},SET=null; // SET: the courtyard's program, shape, shadows and fires
 const ROOM=10.5; // walls. Fighters stay inside the square of paving in the middle
 const FIRES=[[-3.25,2.55,10.1],[3.25,2.55,10.1],[-3.7,2.3,-10.1],[3.7,2.3,-10.1],[10.1,2.5,-6.55],[10.1,2.5,6.55],[-10.1,2.5,-6.55],[-10.1,2.5,6.55],[8.85,1.22,8.85],[8.85,1.22,-8.85],[-8.85,1.22,8.85],[-8.85,1.22,-8.85]]; // eight torches, then four braziers
@@ -1016,7 +1074,7 @@ function measure(){
   VIEW.w=a>1.6?600*a:960;VIEW.h=a>1.6?600:960/a;VIEW.x=(VIEW.w-960)/2;VIEW.y=(VIEW.h-600)/2;
   for(const c of[bg,cv]){c.style.width=pw/r+'px';c.style.height=ph/r+'px';c.style.left=Math.floor((W-pw)/2)/r+'px';c.style.top=Math.floor((H-ph)/2)/r+'px';} // whole screen pixels, so nothing is stretched
   {const k=Math.max(VIEW.w/960,VIEW.h/600)*pw/r/VIEW.w;cv.style.background=glProg?`radial-gradient(circle at 50% 50%,#0000 ${270*k}px,#000c ${600*k}px)`:'none';} // darker toward the corners
-  const z=w<h?Math.max(.5,Math.min(1,w/430)):Math.max(.34,Math.min(2,w/900,h/600));css.style.setProperty('--z',z.toFixed(3));css.classList.toggle('narrow',w/z<720);
+  const z=w<h?Math.max(.5,Math.min(1,w/430)):Math.max(.34,Math.min(2,w/900,h/600));css.style.setProperty('--z',z.toFixed(3));css.classList.toggle('narrow',w/z<720);css.classList.toggle('tiny',w<280||h<190); // a small floating window, too small for thumbs
 }
 measure();addEventListener('resize',measure);
 if(window.ResizeObserver){const o=new ResizeObserver(e=>{const b=e[0].devicePixelContentBoxSize;realBox=b&&b[0]?[b[0].inlineSize,b[0].blockSize]:null;measure();});try{o.observe(cv.parentElement,{box:'device-pixel-content-box'});}catch(e){o.observe(cv.parentElement);}}
@@ -1034,7 +1092,7 @@ function keepPace(ms){
   if(avg<=30&&++pace.slow<2)return; // one rough second is not a slow device
   if(!pace.was){pace.was=avg;pace.undo=pace.scale;}
   // A screen only shows whole steps (60, 30, 20 a second), so one step down may change nothing yet: keep going to the end before judging
-  if(pace.scale>.5)pace.scale=Math.max(.5,pace.scale*(avg>36?.68:.82));
+  if(pace.scale>leastScale)pace.scale=Math.max(leastScale,pace.scale*(avg>36?.68:.82));
   else{pace.done=true;if(avg>pace.was*.9)pace.scale=pace.undo;keepPaceFor(avg<=pace.was*.9);return;} // nothing helped, so drawing is not the cause
   pace.skip=4;
 }
@@ -2166,7 +2224,7 @@ function mySword(){
     arm1.v.p=n.map((v,i)=>Math.max(-1500,Math.min(1500,(v-cur[i])/dt)));arm1.p=cur=n;
   }else if(dt){if(!cutting)arm1.s0=null;springTo(arm1,'p',to,speed*.95*(STYLE[hero.weapon]||STYLE.longsword).quick,.82,dt);cur=arm1.p;}
   if(P.counter>0&&!arm1.jab){arm1.jab=1;arm1.v.p=[-(cur[0]-520)*9,-900,(-92-cur[2])*10];}else if(!(P.counter>0))arm1.jab=0; // the riposte jabs forward
-  const going=P.state!=='stagger'&&(keys.KeyW||keys.KeyA||keys.KeyS||keys.KeyD);arm1.bob+=((going?1:0)-arm1.bob)*Math.min(1,dt*7);
+  const going=P.state!=='stagger'&&steer().some(v=>v);arm1.bob+=((going?1:0)-arm1.bob)*Math.min(1,dt*7);
   rig=pose(cur[0]+Math.sin(walk)*9*arm1.bob,cur[1]+Math.abs(Math.cos(walk))*8*arm1.bob,cur[2]);
   const k=Math.min(1,frameDt*20);
   tension+=((P.state==='windup'||P.state==='strike'?1:0)-tension)*k;
@@ -2203,16 +2261,17 @@ function weaponGlow(f,h,t){
 function parryCue(){ // knight only: his weapon flashes gold when it is time to press E. It never shows the side
   const r=RULES.riposte;if(hero.ability.id!=='riposte'||!running||P.cool>0||P.st<r.cost||P.state!=='idle'||P.counter>0||E.kind==='break'||ffa&&byId(ffa.target.target)!==ME||gap()>CFG.reach+.8)return;
   const left=E.state==='windup'?E.dur-E.t+.16:E.state==='strike'?E.dur-E.t:9;if(left>r.cue||left<=0)return;
-  if(E.cued!==E.n){E.cued=E.n;E.cueT=last;play('cue');}
+  if(E.cued!==E.n){E.cued=E.n;E.cueT=last;play('cue');}cueShown=last;
   const k=Math.max(0,1-(last-E.cueT)/420),h=fig.h2,t=fig.t2,at=from3()?chestOf(E,2.12):[480,120];
   g.save();g.globalCompositeOperation='lighter';
   if(from3()&&h&&t){line([h,t],`rgba(255,214,110,${.35+.6*k})`,5+9*k);glow((h[0]+t[0])/2,(h[1]+t[1])/2,50+40*k,50+40*k,`rgba(255,220,130,${.35+.5*k})`,'rgba(255,190,70,0)');}
   g.globalCompositeOperation='source-over';
   const z=17+9*k;g.fillStyle='#10141ae0';g.beginPath();g.arc(at[0],at[1],z,0,7);g.fill();g.strokeStyle='#ffd778';g.lineWidth=3;g.stroke();
-  g.fillStyle='#ffd778';g.textAlign='center';g.font=`700 ${Math.round(z*1.15)}px system-ui,sans-serif`;g.fillText('E',at[0],at[1]+z*.41);g.restore();
+  g.fillStyle='#ffd778';g.textAlign='center';g.font=`700 ${Math.round(z*1.15)}px system-ui,sans-serif`;if(!touching)g.fillText('E',at[0],at[1]+z*.41);else{g.beginPath();g.arc(at[0],at[1],z*.5,0,7);g.fill();}g.restore();
 }
+const abilityReady=()=>{const a=hero.ability;return P.st>=RULES[a.id].cost&&P.cool<=0&&(a.id==='feint'?P.state==='windup'&&P.kind==='swing'&&P.t<=P.dur*RULES.feint.until:P.state==='idle');};
 function abilityHint(){ // bottom left: the key, and whether the ability can be used
-  const a=hero.ability,ok=P.st>=RULES[a.id].cost&&P.cool<=0&&(a.id==='feint'?P.state==='windup'&&P.kind==='swing'&&P.t<=P.dur*RULES.feint.until:P.state==='idle');
+  if(touching)return;const a=hero.ability,ok=abilityReady();
   g.save();g.translate(-VIEW.x,VIEW.y);g.globalAlpha=ok?1:.45;g.fillStyle='#10141acc';g.fillRect(20,548,34,34);g.strokeStyle=ok?'#ffd778':'#a2a9b4';g.lineWidth=2;g.strokeRect(20,548,34,34);
   g.fillStyle=ok?'#ffd778':'#e8e4da';g.textAlign='center';g.font='700 20px system-ui,sans-serif';g.fillText(P.cool>0?Math.ceil(P.cool):'E',37,572);
   if(P.cool>0){g.globalAlpha=1;g.fillStyle='#ffd778';g.fillRect(20,584,34*(1-P.cool/COOLDOWN),4);g.globalAlpha=.45;g.fillStyle='#e8e4da';} // fills up as it recharges
@@ -2242,7 +2301,7 @@ function banner(){ // the round number and countdown, then who won
   if(running&&net.hold&&net.note==='count'&&!paused){const n=Math.ceil(net.count);a=mine&&n<3?String(n):roundName();if(match.me+match.him===0&&tally.me+tally.him)b=score();}
   else if(fall&&fall.told&&!fall.panel){const w=fall.won;y=500;
     a=match.over?(w>0?'Victory':'Defeat'):w>0?'Round won':w<0?'Round lost':'Both fall';c=w>0?'#ffd778':'#fff';
-    b=match.over?resultText().split('.')[0]+'. '+(fall.said||'').split('.')[0]:fall.next&&fall.t>ROUND_BREAK+1.5?'Waiting for your friend':w?`You ${match.me}, ${mine?'your friend':foe.name} ${match.him}`:'This round does not count.';}
+    b=match.over?resultText().split('.')[0]+'. '+(fall.said||'').split('.')[0]:fall.next&&fall.t>ROUND_BREAK+1.5?`Waiting for your ${pal()}`:w?`You ${match.me}, ${mine?`your ${pal()}`:foe.name} ${match.him}`:'This round does not count.';}
   if(!a)return;
   g.textAlign='center';g.strokeStyle='#10141a';g.fillStyle=c;g.lineWidth=9;g.font=`700 ${match.over?84:68}px Georgia,serif`;g.strokeText(a,480,y);g.fillText(a,480,y);
   if(b){g.font='600 24px system-ui,sans-serif';g.lineWidth=5;g.fillStyle='#e8e4da';g.strokeText(b,480,y+42);g.fillText(b,480,y+42);}
@@ -2260,7 +2319,7 @@ function draw(){
   if(flash>0){g.fillStyle=`rgba(190,30,20,${flash})`;g.fillRect(-VIEW.x,-VIEW.y,VIEW.w,VIEW.h);}
   if(msgT>0){g.font='700 40px Georgia,serif';g.textAlign='center';g.lineWidth=6;g.strokeStyle='#10141a';g.strokeText(msg,480,122-VIEW.y);g.fillStyle='#fff';g.fillText(msg,480,122-VIEW.y);}
   if(running&&!(ffa&&ffa.hp<=0)){parryCue();abilityHint();}
-  if(ffa){signsFfa();bannerFfa();barsFfa();}else banner();
+  if(ffa){signsFfa();bannerFfa();barsFfa();}else banner();showTouch();
   for(const [id,v] of [['php',P.hp/P.max*100],['pst',P.st],['ehp',E.hp/E.max*100],['est',E.st]])setBar(id,v);
 }
 const bars={};function setBar(id,v){v=Math.round(v*10)/10;if(bars[id]!==v){bars[id]=v;$(id).style.width=v+'%';}} // the page is only touched when a bar moves
@@ -2374,20 +2433,20 @@ function moveCrown(to){ // without a match being won
   showTally();
 }
 function forfeit(){if(!atRisk())return false;moveCrown(-1);return true;}
-const quitNote=()=>!midMatch()||tally.crown<=0?'':excused()?'\nYour friend is away, so you can leave and keep your crown.':mine?'\nLeaving now gives your crown to your friend.':'\nLeaving or restarting now gives your crown to the computer.';
+const quitNote=()=>!midMatch()||tally.crown<=0?'':excused()?`\nYour ${pal()} is away, so you can leave and keep your crown.`:mine?`\nLeaving now gives your crown to your ${pal()}.`:'\nLeaving or restarting now gives your crown to the computer.';
 addEventListener('pagehide',()=>{if(mine&&net.round&&forfeit())leaveOnline(net.vs);}); // closing the game mid-duel is quitting too
 function countMatch(won){
-  const had=tally.crown,him=mine?'Your friend':'He';
+  const had=tally.crown,him=mine?`Your ${pal()}`:'He';
   fall.crown={from:had};fall.friend=!!mine;
   tally={me:tally.me+(won>0),him:tally.him+(won<0),crown:won,n:tally.n+1};
   if(had===won)delete fall.crown;
-  fall.said=(won>0?(had>0?'You keep the crown':had<0?`You take ${mine?"your friend's":'his'} crown`:'The crown is yours'):had<0?him+' keeps the crown':had>0?him+' takes your crown':him+' takes the crown')+'. '+score()+'.';
+  fall.said=(won>0?(had>0?'You keep the crown':had<0?`You take ${mine?`your ${pal()}'s`:'his'} crown`:'The crown is yours'):had<0?him+' keeps the crown':had>0?him+' takes your crown':him+' takes the crown')+'. '+score()+'.';
   if(net.key){const r=shared(tally,net.first),before=wins();keep(net.key,r);if(mine)saveOnline(net.key,r);
     keepLog(cleanLog([...matchLog(),[Date.now(),won>0,WARRIORS.indexOf(hero),WARRIORS.indexOf(foe),match.me,match.him,!!mine]]));saveProfile();
     const now=wins(),got=allStyles().filter(o=>o.need>before&&o.need<=now);if(got.length)fall.said+='\nUnlocked: '+got.map(fullName).join(', ')+'.';}
   if(!fall.crown)showTally();
 }
-const score=()=>`Matches won: you ${tally.me}, ${mine||fall&&fall.friend?'your friend':'computer'} ${tally.him}`;
+const score=()=>`Matches won: you ${tally.me}, ${mine||fall&&fall.friend?`your ${pal()}`:'computer'} ${tally.him}`;
 const crownOn=()=>!fall||!fall.crown?tally.crown:fall.t<CROWN_LIFTS?fall.crown.from:fall.t<CROWN_LANDS?0:tally.crown;
 function showTally(){
   for(const[id,n,k]of[['youWins',tally.me,1],['foeWins',tally.him,-1]]){const el=$(id);
@@ -2397,12 +2456,12 @@ function showTally(){
 // It offers the same few calls as Claude's room, so the rest of the online code is the same in both places.
 const SERVER=''; // the server's web address, for play outside Discord. Inside Discord it is reached through the /server mapping
 const inDiscord=/(^|\.)discordsays\.com$/.test(location.hostname);
-function serverRoads(){ // the addresses to try
-  const q=new URLSearchParams(location.search),lobby='lobby='+(inDiscord?'d-'+(q.get('instance_id')||q.get('channel_id')||'all'):'web').replace(/[^\w.-]/g,'').slice(0,100);
+function serverRoads(ask){ // the addresses to try. ask: a lobby or a waiting line; without it, the lobby of this call
+  const q=new URLSearchParams(location.search),lobby=ask||'lobby='+(inDiscord?'d-'+(q.get('instance_id')||q.get('channel_id')||'all'):'web').replace(/[^\w.-]/g,'').slice(0,100);
   return(inDiscord?[`wss://${location.host}/server`,`wss://${location.host}/.proxy/server`]:SERVER?[SERVER.replace(/^http/,'ws')]:[]).map(u=>`${u}/?${lobby}`);
 }
-function openServer(){return new Promise((ok,no)=>{
-  const roads=serverRoads();if(!roads.length){no({code:'not_granted'});return;}
+function openServer(where){return new Promise((ok,no)=>{
+  const roads=serverRoads(where&&'lobby='+where);if(!roads.length){no({code:'not_granted'});return;}
   const code=()=>Array.from(crypto.getRandomValues(new Uint8Array(12)),v=>(v%36).toString(36)).join(''),id=code(),key=code(),rooms=new Map();
   let line=null,up=false,ever=false,over=false,road=0,tries=0,lostAt=0,heard=0,opened=0,redial=0;
   const say=m=>{if(up)try{line.send(typeof m==='string'?m:JSON.stringify(m));}catch(e){}};
@@ -2443,19 +2502,59 @@ function openServer(){return new Promise((ok,no)=>{
   const lobby=make('');addEventListener('pagehide',finish);dial();
 });}
 
+// ---- Matchmaking: the server keeps a waiting line, and tells the next players in it where to meet ----
+// From there on it is an ordinary online match, in a lobby of its own.
+const pal=()=>net.quick?'opponent':'friend', quickOn=()=>!!(net.quick&&net.friends), NO_SHOW=12000, OFFER=12000, WITH_BOT=15000;
+function openQueue(mode,on){
+  const roads=serverRoads(`queue=${mode}&v=${PROTO}`),code=()=>Array.from(crypto.getRandomValues(new Uint8Array(12)),v=>(v%36).toString(36)).join(''),id=code(),key=code();
+  let line=null,over=false,up=false,road=0,tries=0,heard=0,opened=0,redial=0;
+  const close=()=>{if(over)return;over=true;clearInterval(beat);clearTimeout(redial);removeEventListener('pagehide',close);const l=line;line=null;if(l)try{l.close();}catch(e){}};
+  const again=()=>{up=false;if(over)return;road++;if(++tries>7){close();on.fail();return;}clearTimeout(redial);redial=setTimeout(dial,Math.min(2500,300*tries));};
+  function dial(){
+    if(over)return;let ws;opened=performance.now();try{ws=new WebSocket(`${roads[road%roads.length]}&id=${id}&key=${key}`);}catch(e){again();return;}
+    line=ws;ws.onopen=()=>{if(line===ws){up=true;heard=performance.now();}};
+    ws.onmessage=e=>{if(line!==ws||over)return;heard=performance.now();tries=0;if(e.data==='.')return;let m;try{m=JSON.parse(e.data);}catch(x){return;}if(!Array.isArray(m))return;
+      if(m[0]==='wait'&&whole(m[1]))on.wait(m[1]);else if(m[0]==='match'&&/^m-[\w-]{8,60}$/.test(m[1])){close();on.match(m[1],m[2]===2?2:3);}};
+    ws.onclose=ws.onerror=()=>{if(line===ws){line=null;if(up)road--;again();}}; // a road that worked is tried again first
+  }
+  const beat=setInterval(()=>{const now=performance.now(),l=line;if(!l)return;if(up)try{l.send('.');}catch(e){}if(up?now-heard>12000:now-opened>6000){line=null;try{l.close();}catch(e){}again();}},4000);
+  addEventListener('pagehide',close);if(roads.length)dial();else setTimeout(()=>{if(!over){close();on.fail();}},0);
+  return{close,bot(){if(up)try{line.send('["bot"]');}catch(e){}}};
+}
+function stopQueue(){if(net.line){net.line.close();net.line=null;}clearInterval(net.lineClock);}
+function hangUp(){const r=net.room;net.room=null;net.at='';if(r&&r.quit)setTimeout(()=>r.quit(),400);} // a moment, so the last word still goes out
+function findMatch(w,note=''){
+  initAudio();stopQueue();mine=null;Object.assign(net,{quick:true,friends:true,mode:'queue',q:token(),vs:null});const q=net.q,three=!!net.three,from=performance.now();let n=0,twoAt=0,asked=0;
+  if(window.claude){net.mode=null;panel('Matchmaking works in Discord','Here in Claude, pick Local to play with a friend who has this game open.');return;}
+  if(net.room)hangUp();
+  const here=()=>net.q===q&&net.mode==='queue',text=()=>{const s=Math.floor((performance.now()-from)/1000);
+    return(note?note+'\n':'')+(three?n>1?'Two of you are here. Waiting for a third, or the computer fills in soon.':'Free for all needs three fighters.':`You are the ${w.name}. The next player in line is your opponent.`)+`\nWaiting ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`+(s*1000>=OFFER&&n<2?'\nNobody else is waiting yet. You can keep waiting, or fight the computer.':'');};
+  panel('Connecting','One moment.');
+  const fail=()=>{if(!here())return;stopQueue();net.mode=null;panel('Matchmaking is not answering','Try again in a minute, or pick Local to play with your friends.');};
+  net.line=openQueue(three?'tri':'duel',{fail,
+    wait(k){if(!here())return;if(!n)panel(three?'Looking for fighters':'Looking for an opponent',text());n=k;twoAt=k>1?twoAt||performance.now():0;},
+    match(lobby,size){if(!here())return;stopQueue();play('bell');Object.assign(net,{where:lobby,expect:size,foundAt:performance.now()});if(three)findTrio(w);else findFriend(w);}});
+  net.lineClock=setInterval(()=>{if(!here()){clearInterval(net.lineClock);return;}if(!n)return;const now=performance.now();$('sub').textContent=text();
+    const offer=now-from>=OFFER&&n<2;$('go').hidden=!offer;if(offer)$('go').textContent='Fight the computer';
+    if(three&&twoAt&&now-twoAt>WITH_BOT&&now-asked>5000){asked=now;net.line.bot();}},500);
+}
+function searchAgain(){const w=mine||hero;leaveOnline();findMatch(w,'Your opponent did not show up, so you are back in line.');}
+function insteadOfWaiting(){ // tired of waiting: a match against the computer
+  leaveFight();net.friends=net.quick=false;if(net.three){soloFfa();return;}const rest=WARRIORS.filter(w=>w!==hero);net.picking=false;choose(rest[Math.floor(Math.random()*rest.length)]);}
+function showWhere(){openMenu('where','Play online','Who do you want to play?','Back');}
 async function connect(){
-  if(net.room)return true;
-  const room=window.claude&&window.claude.use?await window.claude.use('room').catch(()=>null):await openServer().catch(()=>null);if(net.room){if(room&&room.quit)room.quit();return true;}
+  const want=net.where||'';if(net.room&&(net.at||'')!==want)hangUp();if(net.room)return true;
+  const room=window.claude&&window.claude.use?await window.claude.use('room').catch(()=>null):await openServer(want).catch(()=>null);if((net.where||'')!==want){if(room&&room.quit)room.quit();return connect();}if(net.room){if(room&&room.quit)room.quit();return true;}
   if(!room)return false;
-  net.room=room;
-  room.onPeers(()=>{},()=>{net.room=null;if(net.mode==='tri'||net.mode==='tri-wait'){running=false;paused=false;net.mode=null;endFfa();panel('The match is over','The connection was lost.');}else if(net.mode)friendLeft('The connection was lost.');});
+  net.room=room;net.at=want;
+  room.onPeers(()=>{},()=>{if(net.room!==room)return;net.room=null;if(net.mode==='tri'||net.mode==='tri-wait'){running=false;paused=false;net.mode=null;endFfa();panel('The match is over','The connection was lost.');}else if(net.mode)friendLeft('The connection was lost.');});
   // keeps talking even while drawing is slow or the game is behind another window
   if(!net.clock)try{const w=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),40)'])));w.onmessage=speak;w.onerror=()=>{if(net.clock===w)net.clock=setInterval(speak,40);};net.clock=w;}catch(e){net.clock=setInterval(speak,40);}
   return true;
 }
 function panel(title,sub){ // a message with only a way out
   hideCards();$('over').className='';$('title').textContent=title;$('sub').textContent=sub;
-  $('resume').hidden=true;$('go').hidden=true;$('menu').hidden=true;$('back').textContent='Leave';$('home').hidden=true;$('over').style.display='flex';
+  $('resume').hidden=true;$('go').hidden=true;$('menu').hidden=true;$('back').textContent='Leave';$('home').hidden=true;$('over').style.display='flex';$('next').hidden=!(quickOn()&&title.endsWith('over'));
 }
 async function findFriend(w){
   initAudio();mine=w;net.mode='wait';net.q=token();net.vs=null;const q=net.q;tally={me:0,him:0,crown:0,n:0};showTally();
@@ -2463,19 +2562,19 @@ async function findFriend(w){
   const ok=await connect();net.id=await within(account,6000,null);if(!idOk(net.id))net.id=ownId;
   if(net.q!==q||net.mode!=='wait')return; // left while connecting
   if(!ok){net.mode=null;mine=null;panel('Online play is unavailable here',NO_ROOM);return;}
-  panel('Waiting for your friend',`You are the ${w.name}. Ask your friend to open this game, press Play online, then Duel, and pick a fighter.\nYou both need version ${PROTO}, shown on the main menu.`);
+  if(net.quick)panel('Opponent found','Getting the match ready.');else panel('Waiting for your friend',`You are the ${w.name}. Ask your friend to open this game, press Play online, then Duel, and pick a fighter.\nYou both need version ${PROTO}, shown on the main menu.`);
   share({v:PROTO,bye:null,lv:null,j:null,g:'wait',q:net.q,vs:null,id:net.id,t:null,l:looks[w.model3d],w:WARRIORS.indexOf(w),rdy:null,f:null});
 }
 function pairUp(){ // everyone waiting sorts the same list, so partners agree on each other
   const all=others(), taken=all.find(p=>p.presence.g==='fight'&&p.presence.vs===net.q);
   const list=[net.q,...all.filter(p=>p.presence.g==='wait').map(p=>p.presence.q)].sort();
-  if(!list[1]&&others(true).some(p=>p.presence.g==='wait'))$('sub').textContent='Your friend has an older version of the game. Ask them to refresh the page.';
+  if(!list[1]&&others(true).some(p=>p.presence.g==='wait'))$('sub').textContent=`Your ${pal()} has an older version of the game. Ask them to refresh the page.`;
   const pick=taken?taken.presence.q:list[list.indexOf(net.q)^1]||null;
   if(pick!==net.vs){net.vs=pick;share({vs:pick});}
   const other=friend();
   if(!other||other.presence.vs!==net.q)return;
   net.mode='fight';net.peer=other.peer;net.round=0;net.rdy=0;net.away=0;net.f=null;net.rx=performance.now();net.heard=null;net.said='';net.flow=1;net.ping=0;net.worst=0;net.drops=0;net.his=0;
-  foe=WARRIORS[num(other.presence.w,0,WARRIORS.length-1)|0];$('foeName').textContent=`Friend (${foe.name})`;
+  foe=WARRIORS[num(other.presence.w,0,WARRIORS.length-1)|0];$('foeName').textContent=`${net.quick?'Opponent':'Friend'} (${foe.name})`;
   share({g:'fight'});openRecord(other);sideRoom();
 }
 // the two of you talk in a small room of your own; if that can't be had, the shared one does as well
@@ -2494,14 +2593,16 @@ function startRound(){
   P.seen=0;P.res=null;net.f=null;net.rx=performance.now();net.flow=1;net.sent=0;if(net.round===1||match.me+match.him===0){net.worst=0;net.drops=0;}
   const side=net.q<net.vs?1:-1;P.z=-2*side;E.z=2*side;E.tx=E.x;E.tz=E.z;
 }
-function askRematch(){net.rdy=net.round+1;share({rdy:net.rdy});$('go').hidden=true;$('sub').textContent=resultText()+' Waiting for your friend to accept the rematch.';}
+function askRematch(){net.rdy=net.round+1;share({rdy:net.rdy});$('go').hidden=true;$('sub').textContent=resultText()+` Waiting for your ${pal()} to accept the rematch.`;}
 function friendLeft(why){
+  if(net.quick&&!net.round&&net.mode==='fight'){searchAgain();return;}
   if(fall&&match.over){leaveOnline();fall.left=true;if(fall.panel)showResult();return;} // the match was already decided
   running=false;fall=null;paused=false;leaveOnline();panel('The duel is over',why);}
 function leaveOnline(quit=null){
+  stopQueue();
   if(net.mode)share({bye:quit,lv:net.vs||null,j:null,g:null,q:null,vs:null,id:null,t:null,l:null,w:null,rdy:null,f:null,tri:null,want:null,f3:null,won:null});
   if(net.duel){net.duel.leave().catch(()=>{});net.duel=null;}
-  net.mode=null;net.hold=false;net.flow=1;mine=null;$('foeName').textContent=foe.name;$('link').hidden=true;}
+  net.mode=null;net.hold=false;net.flow=1;mine=null;$('foeName').textContent=foe.name;$('link').hidden=true;if(net.at){net.where='';hangUp();}}
 function sendState(now){
   const stuck=now-last>700?2:0; // this page can't draw right now, so the fight should wait for it
   const f={rd:net.round,p:paused||document.hidden?1:stuck,s:P.state,d:P.dir,b:P.block?1:0,n:P.n,kd:P.kind,u:P.state==='windup'?+P.dur.toFixed(3):0,e:fall?1:0,hp:Math.ceil(P.hp*100)/100,r:P.res||null,l:P.land||null,z0:now-net.rx>FROZEN?1:0};
@@ -2526,26 +2627,26 @@ function listen(now,o){ // the newest word from him, from either room
   if(best.c){const trip=now-num(best.c,0,1e12)-num(best.cl,0,1e5);if(trip>=0&&trip<1e4)net.ping+=(trip-net.ping)*(net.ping?.12:1);}
 }
 const fpsText=()=>`Frames per second: ${Math.round(Math.min(240,net.fps))}.`;
-const linkText=()=>`Connection: ${Math.round(net.ping)} ms there and back. Longest gap ${(net.worst/1000).toFixed(1)} seconds, ${net.drops} drop${net.drops===1?'':'s'}. Frames per second: you ${Math.round(Math.min(99,net.fps))}, your friend ${net.his}.`;
+const linkText=()=>`Connection: ${Math.round(net.ping)} ms there and back. Longest gap ${(net.worst/1000).toFixed(1)} seconds, ${net.drops} drop${net.drops===1?'':'s'}. Frames per second: you ${Math.round(Math.min(99,net.fps))}, your ${pal()} ${net.his}.`;
 function onlineTick(now,dt){
-  if(net.mode==='wait'){if(net.room&&!$('over').hidden)pairUp();return;}
+  if(net.mode==='wait'){if(net.quick&&now-net.foundAt>NO_SHOW){searchAgain();return;}if(net.room&&!$('over').hidden)pairUp();return;}
   if(net.mode!=='fight')return;
   const other=friend(), o=other&&other.presence, seen=net.room&&net.room.peers().find(p=>p.peer===net.peer), quit=seen&&seen.presence.lv===net.q&&seen.presence.q!==net.vs;
   listen(now,o);
   const quiet=now-net.rx;
   if(quit||!o&&quiet>(net.round?GIVE_UP:9000)){ // gone on purpose, or out of touch for a long time. A short drop is not leaving
-    let why='Your friend left.';
+    let why=`Your ${pal()} left.`;
     if(net.round&&!match.over&&tally.crown<0){
-      if(quit&&seen.presence.bye===net.q){moveCrown(1);why='Your friend quit in the middle of the match, so the crown is yours.';}
-      else why='Your friend left in the middle of the match. If he quit, the crown is yours when you next play.';}
+      if(quit&&seen.presence.bye===net.q){moveCrown(1);why=`Your ${pal()} quit in the middle of the match, so the crown is yours.`;}
+      else why=`Your ${pal()} left in the middle of the match. If he quit, the crown is yours when you next play.`;}
     friendLeft(why);return;}
   if(o){
     if(!net.round)net.rx=now;
     if(o.g==='fight'&&typeof o.vs==='string'&&o.vs!==net.q){ // he was matched with someone else first
-      if(net.round){friendLeft('Your friend left.');return;}
+      if(net.round){friendLeft(`Your ${pal()} left.`);return;}
       findFriend(mine);return;}
     if(net.rdy>net.round&&num(o.rdy,0,1e6)>net.round){startRound();return;}
-    else if(fall&&fall.panel&&net.rdy===net.round&&num(o.rdy,0,1e6)>net.round)$('sub').textContent=resultText()+' Your friend wants a rematch.';
+    else if(fall&&fall.panel&&net.rdy===net.round&&num(o.rdy,0,1e6)>net.round)$('sub').textContent=resultText()+` Your ${pal()} wants a rematch.`;
   }
   const f=net.f&&net.f.rd===net.round?net.f:null;
   if(fall&&fall.won===null&&f&&f.e){E.hp=num(f.hp,0,E.max,E.hp);settle();} // he has stopped too, so both health bars are final
@@ -2554,12 +2655,12 @@ function onlineTick(now,dt){
   const silent=quiet>QUIET, held=f&&(f.p===2||f.z0), want=held?0:silent?Math.max(0,1-(quiet-QUIET)/(FROZEN-QUIET)):1;
   net.flow=want<net.flow?want:Math.min(want,net.flow+dt*2.2);
   let note='';
-  if(quiet>SAY)note=net.room&&net.room.connected&&!net.room.connected()?'Your connection dropped, reconnecting':'Waiting for your friend\'s connection';
-  else if(f&&f.p===1)note='Your friend paused';
+  if(quiet>SAY)note=net.room&&net.room.connected&&!net.room.connected()?'Your connection dropped, reconnecting':`Waiting for your ${pal()}\'s connection`;
+  else if(f&&f.p===1)note=`Your ${pal()} paused`;
   else if(net.flow<.03)note='wait';
   else if(net.count>0)note='count';
   net.hold=running&&!!note;net.note=note;
-  const stalled=quiet>SAY||note==='Your friend paused'||fall&&fall.next&&!match.over;if(!stalled)net.away=0;else if(!net.away)net.away=now;
+  const stalled=quiet>SAY||note===`Your ${pal()} paused`||fall&&fall.next&&!match.over;if(!stalled)net.away=0;else if(!net.away)net.away=now;
   if(paused)$('sub').textContent='The fight is paused for both of you.'+quitNote()+'\n'+linkText();
   if(net.hold&&note!=='count'&&note!=='wait'){msg=note;msgT=.05;}
   if(now-(net.shown||0)>500){net.shown=now;const el=$('link'),bad=quiet>FROZEN||net.ping>350,ok=net.ping<170&&quiet<QUIET;el.hidden=false;el.className=bad?'poor':ok?'':'fair';el.textContent=quiet>FROZEN?'no signal':net.ping?Math.round(net.ping)+' ms':'connecting';}
@@ -2617,7 +2718,7 @@ const byId=id=>id===ffa.id||id===ME?ME:ffa.slots.find(q=>q.id===id)||null;
 const targetOf=x=>x===ME?ffa.target:byId(x.target);
 const upright=x=>x===ME?ffa.hp>0:!x.left&&x.f.hp>0;
 const apart=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
-const called=x=>x.w.name+(x.tag?' '+x.tag:''), nameOf=x=>x.human?`${called(x)} (friend)`:called(x); // two of the same fighter get a letter
+const called=x=>x.w.name+(x.tag?' '+x.tag:''), nameOf=x=>x.human?`${called(x)} (${pal()})`:called(x); // two of the same fighter get a letter
 function between(X,T,fn){ // X stands in the enemy's place and T in yours
   const was=[P,E,hero,foe,fig,trails.him,seenLog,clock],him=T!==ME;
   E=X.f;foe=X.w;fig=X.fig;trails.him=X.trail;seenLog=X.log;clock=X.clock;if(him){P=T.f;hero=T.w;P.dir=MIRROR[P.dir];}
@@ -2641,7 +2742,7 @@ function startFfa(slots,more){
 }
 function soloFfa(){const o=WARRIORS.filter(w=>w!==hero);if(Math.random()<.5)o.reverse();startFfa(o.map((w,i)=>slotFor(w,'cpu'+i,{own:true})));ffaRound();}
 function ffaRound(){
-  ffa.round++;ffa.done=0;ffa.told=0;ffa.next=false;fall=null;paused=ffa.online&&paused;running=true;msg='';msgT=0;flash=shake=0;sparks=[];bursts=[];cur=null;clock=0;seenLog=[];if(!paused){keys={};blocking=false;}
+  ffa.round++;ffa.done=0;ffa.told=0;ffa.next=false;fall=null;paused=ffa.online&&paused;running=true;msg='';msgT=0;flash=shake=0;sparks=[];bursts=[];cur=null;clock=0;seenLog=[];if(!paused){keys={};blocking=guarding.id!==null;}
   P=fighter();P.hp=P.max=healthOf(hero,false);ffa.hp=P.hp;ffa.yaw=null;
   for(const X of ffa.slots){const f=X.f=fighter();f.hp=f.max=healthOf(X.w,!X.human);f.wait=.6+Math.random()*.9;f.react=X.w.react;f.read=0;f.plan=null;X.think=0;X.log=[];X.clock=0;X.trail.length=0;X.res=[];X.seen=0;X.s=null;X.fig.who=null;if(X.left)f.hp=0;}
   P.land=null;ffa.res=[];ffa.seen={};trails.me.length=0;self.who=null;
@@ -2722,8 +2823,8 @@ function updateFfa(dt){
   if(everyone().filter(upright).length<2){ffa.done+=dt;if(ffa.done>(ffa.online?.9:.02))endFfaRound();}else ffa.done=0; // online, a moment for the last news to arrive
 }
 function stepMe(dt){ // you walk relative to the one you face
-  const[fx,fz]=facing(),rx=fz,rz=-fx,f=(keys.KeyW?1:0)-(keys.KeyS?1:0),r=(keys.KeyD?1:0)-(keys.KeyA?1:0),n=Math.hypot(f,r);
-  if(n){const v=CFG.moveSpeed*(P.state==='stagger'?.15:P.block||P.state!=='idle'?.5:1)*dt/n;P.x+=(fx*f+rx*r)*v;P.z+=(fz*f+rz*r)*v;walk+=dt*9;}clamp(P);
+  const[fx,fz]=facing(),rx=fz,rz=-fx,[f,r]=steer();
+  if(f||r){const v=CFG.moveSpeed*(P.state==='stagger'?.15:P.block||P.state!=='idle'?.5:1)*dt;P.x+=(fx*f+rx*r)*v;P.z+=(fz*f+rz*r)*v;walk+=dt*9;}clamp(P);
 }
 function endFfaRound(){
   const w=everyone().find(upright)||null;running=false;fall={t:0,won:w===ME?1:w?-1:0,panel:false,three:true,winner:w,winnerName:w?w===ME?'You':called(w):''};
@@ -2747,7 +2848,7 @@ const ffaScore=()=>everyone().map(x=>`${x===ME?'You':called(x)} ${x===ME?ffa.win
 function showFfaResult(note=''){
   fall.panel=true;paused=false;hideCards();const won=fall.won>0,gone=ffa.online&&ffa.slots.some(q=>q.left);
   $('over').className=won?'result won':'result';$('title').textContent=won?'Victory':`The ${fall.winnerName} wins`;$('sub').textContent=`Rounds won: ${ffaScore()}.${won?' The crown is yours.':''}${fall.said||''}${note}`;
-  $('resume').hidden=true;$('go').hidden=gone;$('go').textContent='Rematch';$('back').textContent=ffa.online?'Leave':'Change fighter';$('home').hidden=ffa.online;$('menu').hidden=true;$('over').style.display='flex';(gone?$('back'):$('go')).focus();
+  $('resume').hidden=true;$('go').hidden=gone;$('go').textContent='Rematch';$('back').textContent=ffa.online?'Leave':'Change fighter';$('home').hidden=ffa.online;$('menu').hidden=true;$('over').style.display='flex';$('next').hidden=!(quickOn()&&ffa.online);(gone?$('back'):$('go')).focus();
 }
 function rematchFfa(){
   if(ffa.online){askFfa();$('go').hidden=true;$('sub').textContent=`Rounds won: ${ffaScore()}. Waiting for the others to accept the rematch.`;return;}
@@ -2787,12 +2888,12 @@ function signsFfa(){ // who you are locked onto, and who else is about to hit yo
     if(X.tag&&seen){g.textAlign='center';g.font='700 17px system-ui,sans-serif';g.lineWidth=4;g.strokeStyle='#10141a';g.fillStyle='#fff';const tx=on?x+20:x-42,ty=on?y-7:y-5;g.strokeText(X.tag,tx,ty);g.fillText(X.tag,tx,ty);}
     if(danger){const r=17+2.5*Math.sin(last/55);g.fillStyle='#b3261e';g.beginPath();g.arc(x,y-(seen?38:0),r,0,7);g.fill();g.strokeStyle='#fff';g.lineWidth=2.5;g.stroke();g.fillStyle='#fff';g.textAlign='center';g.font='700 24px system-ui,sans-serif';g.fillText('!',x,y-(seen?29.5:-8.5));}
   }
-  if(ffa.hp>0&&ffa.slots.filter(upright).length>1){g.save();g.translate(-VIEW.x,VIEW.y);g.font='600 18px system-ui,sans-serif';g.textAlign='center';g.fillStyle='#10141acc';g.fillRect(20,504,34,34);g.strokeStyle='#ffd778';g.lineWidth=2;g.strokeRect(20,504,34,34);g.fillStyle='#ffd778';g.font='700 20px system-ui,sans-serif';g.fillText('Q',37,528);g.textAlign='left';g.font='600 18px system-ui,sans-serif';g.lineWidth=4;g.strokeStyle='#10141a';g.strokeText('Switch target',64,527);g.fillText('Switch target',64,527);g.restore();}
+  if(!touching&&ffa.hp>0&&ffa.slots.filter(upright).length>1){g.save();g.translate(-VIEW.x,VIEW.y);g.font='600 18px system-ui,sans-serif';g.textAlign='center';g.fillStyle='#10141acc';g.fillRect(20,504,34,34);g.strokeStyle='#ffd778';g.lineWidth=2;g.strokeRect(20,504,34,34);g.fillStyle='#ffd778';g.font='700 20px system-ui,sans-serif';g.fillText('Q',37,528);g.textAlign='left';g.font='600 18px system-ui,sans-serif';g.lineWidth=4;g.strokeStyle='#10141a';g.strokeText('Switch target',64,527);g.fillText('Switch target',64,527);g.restore();}
 }
 function bannerFfa(){
   let a='',b='',c='#fff',y=190-VIEW.y;
   if(running&&net.hold&&net.note==='count'){const n=Math.ceil(net.count);a=ffa.online&&n<3?String(n):ffa.last()?'Last round':`Round ${ffa.round}`;if(ffa.round===1)b='Last one standing wins';}
-  else if(running&&ffa.hp<=0&&P.outT>.5){a='';b=ffa.online?'You are out. Watch the others finish':'You are out. Press E to skip';y=y-90;}
+  else if(running&&ffa.hp<=0&&P.outT>.5){a='';b=ffa.online?'You are out. Watch the others finish':touching?oneThumb?'You are out. Tap to finish the round':'You are out. Tap Skip to finish the round':'You are out. Press E to skip';y=y-90;}
   else if(fall&&fall.told&&!fall.panel){y=500;a=!fall.winner?'Nobody left':fall.won>0?(ffa.over?'Victory':'Round won'):`${fall.winnerName} wins${ffa.over?'':' the round'}`;c=fall.won>0?'#ffd778':'#fff';b=ffa.next?'Waiting for the others':ffaScore();}
   if(!a&&!b)return;g.textAlign='center';g.strokeStyle='#10141a';g.lineWidth=9;g.fillStyle=c;
   if(a){g.font=`700 ${ffa.over?74:62}px Georgia,serif`;g.strokeText(a,480,y);g.fillText(a,480,y);}
@@ -2808,13 +2909,14 @@ function findTrio(w){
     if(!ok){net.mode=null;panel('Online play is unavailable here',NO_ROOM);return;}
     share({v:PROTO,bye:null,lv:null,j:null,g:'tri',q,vs:null,id:net.id,t:null,l:looks[w.model3d],w:WARRIORS.indexOf(w),rdy:null,f:null,tri:null,want:null,f3:null,won:null});net.tri=null;net.shownWait=0;waitText(1);});
 }
-function waitText(n){const tip=net.tip||'';
+function waitText(n){if(net.quick){panel('Fighters found','Getting the match ready.');net.shownWait=n;return;}const tip=net.tip||'';
   panel(n<2?'Waiting for your friends':'One more to go',n<2?`You are the ${hero.name}. Ask your friends to open this game, press Play online, then Free for all.\nYou all need version ${PROTO}, shown on the main menu.${tip}`:'Two of you are here. Wait for a third, or start now and let the computer play the third fighter.'+tip);
   $('go').hidden=n<2||net.want;$('go').textContent='Start with the computer';net.shownWait=n;
 }
 function gather(){ // everyone waiting sorts the same list, so the same three find each other
   if(!net.room)return;const taken=others().find(p=>p.presence.g==='tri-on'&&typeof p.presence.tri==='string'&&p.presence.tri.split('~').includes(net.q)),all=others().filter(p=>p.presence.g==='tri'||taken&&p.presence.tri===taken.presence.tri),list=[net.q,...all.map(p=>p.presence.q)].sort(),i=list.indexOf(net.q),at=i-i%3;let trio=taken?taken.presence.tri.split('~').slice(0,3):list.slice(at,at+3);
-  const here=trio.length;if(here!==net.shownWait&&here<3)waitText(here);
+  const here=trio.length,late=net.quick&&performance.now()-net.foundAt;if(net.quick){if(here===2&&(net.expect===2||late>NO_SHOW))net.want=true;else if(here<2&&late>NO_SHOW+2000){searchAgain();return;}}
+  if(here!==net.shownWait&&here<3)waitText(here);
   if(here<3){const rest=others(true),old=rest.some(p=>p.presence.g&&p.presence.v!==PROTO),duel=rest.some(p=>p.presence.g==='wait'&&p.presence.v===PROTO);const tip=old?'\nSomeone here has a different version of the game. Ask them to refresh the page.':duel?'\nSomeone here is waiting in Duel. Ask them to pick Free for all.':'';if(tip!==net.tip){net.tip=tip;waitText(here);}}
   if(here===2&&(net.want||all.some(p=>p.presence.q===trio.find(q=>q!==net.q)&&p.presence.want)))trio=[...trio,'bot'];
   const sign=trio.length===3?trio.join('~'):null;if(sign!==net.tri){net.tri=sign;share({tri:sign});}
@@ -2894,28 +2996,141 @@ function blowTold(A,T,n,k){ // the page that keeps T says how A's blow number n 
 }
 
 // ---- Input ----
+// ---- Touch: a stick to walk on the left; on the right a stick for the side, which stays where you leave it, and buttons beside it ----
+// Tap a side to swing there. Touch and slide to change side without swinging. Hold Block to block.
+const TOUCH={dead:.2,full:.6,tap:320,slip:.09}; // dead and full: how far the walking stick must lean to start, and for full speed. tap: longest touch in ms that counts as a tap. slip: how far the finger may slide in one, as a part of the stick's size
+const stick={x:0,y:0,id:null},aimer={id:null,at:0,x:0,y:0,moved:false},guarding={id:null}; // the fingers that are down, one for each
+let touching=false,cueShown=0,touchSeen='';
+function steer(){ // which way you walk, forward and to the right, from the keys or the stick
+  const f=(keys.KeyW?1:0)-(keys.KeyS?1:0),r=(keys.KeyD?1:0)-(keys.KeyA?1:0),n=Math.hypot(f,r);if(n)return[f/n,r/n];
+  const l=Math.hypot(stick.x,stick.y);if(l<=TOUCH.dead)return[0,0];const k=Math.min(1,(l-TOUCH.dead)/(TOUCH.full-TOUCH.dead))/l;return[-stick.y*k,stick.x*k];}
+function sideAt(x,y){const a=Math.atan2(y,x)*180/Math.PI,gap=d=>Math.abs(((a-d.a+540)%360)-180);return DIRS.reduce((best,d,i)=>gap(d)<gap(DIRS[best])?i:best,0);}
+function choose5(x,y){ // a finger chooses a side. On the line between two sides it keeps the one it has, so it never flutters
+  const d=sideAt(x,y);if(d===aim)return;const a=Math.atan2(y,x)*180/Math.PI,off=i=>Math.abs(((a-DIRS[i].a+540)%360)-180);if(off(aim)-off(d)<8)return;
+  aim=d;try{if(navigator.vibrate)navigator.vibrate(10);}catch(e){}} // a small buzz, where the device has one
+function setTouch(on){if(on===touching)return;touching=on;document.querySelector('main').classList.toggle('touch',on);if(!on)letGo();touchSeen='';wordCards();}
+function letGo(){ // no finger is down any more
+  Object.assign(stick,{x:0,y:0,id:null});aimer.id=guarding.id=null;blocking=false;const w=$('walk');w.classList.remove('on');w.style.transform='';w.querySelector('.knob').style.transform='';restSide();}
+function useOrSkip(){if(ffa&&ffa.hp<=0)skipFfa();else useAbility();}
+{ // the pictures
+  const at=(a,r)=>[50+r*Math.cos(a*Math.PI/180),50+r*Math.sin(a*Math.PI/180)].map(v=>v.toFixed(2)).join(' '),edges=[[-133,-47],[154.5,223],[-43,25.5],[92,150.5],[29.5,88]];
+  $('side').querySelector('svg').innerHTML=edges.map(([a,b],i)=>{const m=DIRS[i].a;return`<path class="wedge" d="M${at(a,48)}A48 48 0 0 1 ${at(b,48)}L${at(b-3,20)}A20 20 0 0 0 ${at(a+3,20)}Z"/><path class="tick" d="M${at(m,46)}L${at(m-8,32)}L${at(m,35)}L${at(m+8,32)}Z"/>`;}).join('');
+}
+{
+  const walk=$('walk'),zone=$('walkZone'),side=$('side'),knob=walk.querySelector('.knob');
+  const hold=(el,e)=>{try{el.setPointerCapture(e.pointerId);}catch(_){}};
+  // walking: the stick comes to wherever your thumb lands on the left
+  const lean=e=>{const r=stick.r;let x=(e.clientX-stick.cx)/r,y=(e.clientY-stick.cy)/r;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l;}stick.x=x;stick.y=y;knob.style.transform=`translate(${x*r}px,${y*r}px)`;};
+  zone.addEventListener('pointerdown',e=>{if(stick.id!==null)return;e.preventDefault();hold(zone,e);walk.style.transform='';const b=walk.getBoundingClientRect(),z=zone.getBoundingClientRect(),h=b.width/2;
+    const inside=Math.hypot(e.clientX-b.left-h,e.clientY-b.top-h)<h*1.1,cx=inside?b.left+h:Math.max(z.left+h,Math.min(z.right-h,e.clientX)),cy=inside?b.top+h:Math.max(z.top+h,Math.min(z.bottom-h,e.clientY));
+    Object.assign(stick,{id:e.pointerId,cx,cy,r:h*.72});walk.style.transform=`translate(${cx-b.left-h}px,${cy-b.top-h}px)`;walk.classList.add('on');lean(e);});
+  zone.addEventListener('pointermove',e=>{if(e.pointerId===stick.id)lean(e);});
+  for(const n of['pointerup','pointercancel','lostpointercapture'])zone.addEventListener(n,e=>{if(e.pointerId!==stick.id)return;Object.assign(stick,{x:0,y:0,id:null});walk.classList.remove('on');walk.style.transform=knob.style.transform='';});
+  // the side: it stays where you leave it
+  const point=e=>{const b=side.getBoundingClientRect(),x=(e.clientX-b.left)/b.width-.5,y=(e.clientY-b.top)/b.height-.5;if(Math.hypot(x,y)>.09)choose5(x,y);};
+  const slide=e=>{if(!aimer.moved&&Math.hypot(e.clientX-aimer.x,e.clientY-aimer.y)>Math.max(9,side.offsetWidth*TOUCH.slip))aimer.moved=true;if(aimer.moved)point(e);}; // a finger that only trembles keeps its side; once it has slid, lifting it never swings
+  side.addEventListener('pointerdown',e=>{if(aimer.id!==null)return;e.preventDefault();hold(side,e);Object.assign(aimer,{id:e.pointerId,at:e.timeStamp,x:e.clientX,y:e.clientY,moved:false});side.classList.add('on');point(e);});
+  side.addEventListener('pointermove',e=>{if(e.pointerId===aimer.id)slide(e);});
+  side.addEventListener('pointerup',e=>{if(e.pointerId!==aimer.id)return;slide(e);if(!aimer.moved&&e.timeStamp-aimer.at<TOUCH.tap)swing(aim);aimer.id=null;side.classList.remove('on');});
+  for(const n of['pointercancel','lostpointercapture'])side.addEventListener(n,e=>{if(e.pointerId===aimer.id){aimer.id=null;side.classList.remove('on');}});
+  // the buttons
+  const block=$('block');block.addEventListener('pointerdown',e=>{if(guarding.id!==null)return;e.preventDefault();hold(block,e);guarding.id=e.pointerId;blocking=true;});
+  for(const n of['pointerup','pointercancel','lostpointercapture'])block.addEventListener(n,e=>{if(e.pointerId===guarding.id){guarding.id=null;blocking=false;}});
+  $('power').addEventListener('pointerdown',e=>{e.preventDefault();useOrSkip();});
+  $('swap').addEventListener('pointerdown',e=>{e.preventDefault();switchTarget();});
+  $('touch').addEventListener('touchstart',e=>{if(e.cancelable)e.preventDefault();},{passive:false}); // no zooming, magnifier or made-up mouse clicks
+}
+// ---- One thumb: a single stick on the right that comes to wherever your thumb lands and does everything ----
+// Slide: choose a side, and it stays. Push to the edge: block it, for as long as you push. Tap: swing.
+// Abilities: the knight taps while the weapon flashes gold; the samurai slides to a new side in mid-swing; the Viking taps twice. A long quick flick up: switch target.
+// The knight has no double tap: its first tap would already be a swing, which a friend's page would still let land.
+const ONE={travel:.4,aim:.22,feint:.34,block:.86,ease:.64,twice:230,flick:300,far:1.25}; // travel: from the middle to the edge, as a part of the stick's size. aim: how far the thumb slides before a side is chosen. feint: the longer slide that turns the samurai's swing. block, ease: how far out the block starts, and where it stops. twice: longest pause in ms between two taps. flick, far: longest time in ms, and the least length as a part of the travel
+let oneThumb=true;try{oneThumb=localStorage.getItem('duelTouch')!=='two';}catch(e){}
+let tapped={at:-1e9,n:-1,cost:0};
+const flashing=()=>hero.ability.id==='riposte'&&last-cueShown<160&&(E.state==='windup'||E.state==='strike');
+function guard(id){guarding.id=id;blocking=id!==null;}
+function restSide(){const s=$('side');s.style.transform='';s.classList.remove('on');touchSeen='';}
+function tapOnce(at){
+  if(ffa&&ffa.hp<=0){skipFfa();return;}
+  if((aimer.cue||flashing())&&P.state==='idle'&&(E.state==='windup'||E.state==='strike')&&abilityReady()){tapped.at=-1e9;useAbility();return;}
+  if(aimer.twice&&twoTaps()){tapped.at=-1e9;return;}
+  const n=P.n,st=P.st;swing(aim);tapped={at,n:P.n,cost:P.n>n&&P.kind==='swing'?st-P.st:0};
+}
+function twoTaps(){ // the first tap has already begun a swing: the ability takes its place, and the swing costs nothing
+  const id=hero.ability.id;if(id==='riposte'||!running||paused||net.hold||P.state!=='windup'||P.kind!=='swing'||P.n!==tapped.n||P.cool>0)return false;
+  if(id==='feint'){if(!abilityReady())return false;useAbility();return true;}
+  if(P.t>.5||P.st+tapped.cost<RULES.break.cost)return false;
+  P.st=Math.min(100,P.st+tapped.cost);set(P,'idle',1);useAbility();return true;
+}
+{
+  const pad=$('sideZone'),side=$('side'),knob=side.querySelector('.knob');
+  const place=(x,y)=>{side.style.transform=`translate(${aimer.cx-aimer.hx}px,${aimer.cy-aimer.hy}px)`;knob.style.transform=`translate(${x}px,${y}px)`;};
+  const push=e=>{
+    if(!aimer.moved&&Math.hypot(e.clientX-aimer.x,e.clientY-aimer.y)>Math.max(10,side.offsetWidth*TOUCH.slip))aimer.moved=true;if(!aimer.moved)return;
+    let x=e.clientX-aimer.cx,y=e.clientY-aimer.cy;const far=Math.hypot(x,y)/aimer.r,room=(v,r)=>v>0?Math.max(24,Math.min(aimer.r,r)):aimer.r; // close to the side of the screen the edge comes sooner, so it can always be reached
+    const l=Math.min(1,Math.hypot(x/room(x,innerWidth-10-aimer.cx),y/room(y,innerHeight-10-aimer.cy)));if(far>1){x/=far;y/=far;} // the stick stays put until the thumb lifts; only its knob moves
+    if(l>ONE.aim){choose5(x,y);if(l>ONE.feint&&hero.ability.id==='feint'&&P.state==='windup'&&P.kind==='swing'&&aim!==P.dir&&abilityReady()&&running&&!paused)useAbility();}
+    if(l>=(blocking?ONE.ease:ONE.block)){if(!blocking)guard(e.pointerId);}else if(blocking)guard(null);
+    place(x,y);};
+  pad.addEventListener('pointerdown',e=>{if(aimer.id!==null)return;e.preventDefault();try{pad.setPointerCapture(e.pointerId);}catch(_){}
+    side.style.transform='';const b=side.getBoundingClientRect(),x=e.clientX,y=e.clientY;
+    Object.assign(aimer,{id:e.pointerId,at:e.timeStamp,x,y,cx:x,cy:y,hx:b.left+b.width/2,hy:b.top+b.height/2,r:b.width*ONE.travel,moved:false,was:aim,cue:flashing(),twice:e.timeStamp-tapped.at<ONE.twice});
+    side.classList.add('on');place(0,0);});
+  pad.addEventListener('pointermove',e=>{if(e.pointerId===aimer.id)push(e);});
+  pad.addEventListener('pointerup',e=>{if(e.pointerId!==aimer.id)return;push(e);guard(null);const t=e.timeStamp-aimer.at,up=aimer.y-e.clientY;
+    if(!aimer.moved){if(t<TOUCH.tap)tapOnce(e.timeStamp);}
+    else if(ffa&&ffa.hp>0&&t<ONE.flick&&up>ONE.far*aimer.r&&Math.abs(e.clientX-aimer.x)<up*.6&&ffa.slots.filter(upright).length>1){aim=aimer.was;switchTarget();}
+    aimer.id=null;restSide();});
+  for(const n of['pointercancel','lostpointercapture'])pad.addEventListener(n,e=>{if(e.pointerId===aimer.id){aimer.id=null;guard(null);restSide();}});
+}
+function showFeel(){document.querySelector('main').classList.toggle('one',oneThumb);$('feel').lastChild.textContent=oneThumb?'One thumb: one stick does it all':'Buttons: a stick and separate buttons';touchSeen='';}
+$('feel').addEventListener('click',()=>{oneThumb=!oneThumb;letGo();try{localStorage.setItem('duelTouch',oneThumb?'one':'two');}catch(e){}showFeel();$('feel').blur();});showFeel();
+const ONE_TELL={riposte:'Riposte: tap on the gold flash',feint:'Feint: tap, then slide',break:'Guard break: tap twice'};
+let learnUntil=0; // the tips stay for the first seconds of a match
+function showOne(out,cool,two,cue,ready){ // the words over the stick
+  const a=hero.ability,learn=last<learnUntil&&!cue,tell=$('tell');
+  tell.className=out?'':cue?'cue':ready||a.id==='feint'&&!cool&&P.st>=RULES.feint.cost?'ready':'';
+  tell.classList.toggle('learn',learn&&!out);
+  tell.textContent=out?ffa.online?'':'Tap to finish':learn?`Slide: aim\nPush to the edge: block\nTap: swing\n${ONE_TELL[a.id]}${two?'\nFlick up: switch target':''}`:cue?'Tap!':cool?`${a.name} ${Math.ceil(P.cool)}`:a.name;
+}
+// whichever you used last decides: a finger brings the sticks up, a mouse puts them away
+addEventListener('pointerdown',e=>setTouch(e.pointerType!=='mouse'),true);
+addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&(e.movementX||e.movementY))setTouch(false);},true);
+addEventListener('keydown',e=>{if(['KeyW','KeyA','KeyS','KeyD'].includes(e.code))setTouch(false);},true);
+const learning=()=>{if(net.hold&&net.note==='count'&&(ffa?ffa.round:match.me+match.him+1)===1)learnUntil=last+5000;return last<learnUntil;};
+function showTouch(){ // the page is only touched when something changes
+  if(!touching)return;const a=hero.ability,out=!!(ffa&&ffa.hp<=0),cool=P.cool>0,two=!!(ffa&&!out&&ffa.slots.filter(upright).length>1),cue=last-cueShown<200&&!out;
+  const now=[aim,blocking,out,cool?Math.ceil(P.cool*20):0,abilityReady(),two,cue,a.id,P.turn>0,out&&ffa.online,oneThumb,aimer.id!==null,learning(),P.st>=RULES[a.id].cost].join();if(now===touchSeen)return;touchSeen=now;
+  const side=$('side'),power=$('power'),rad=DIRS[aim].a*Math.PI/180;side.classList.toggle('turn',P.turn>0);
+  side.querySelectorAll('.wedge').forEach((w,i)=>w.classList.toggle('now',i===aim));if(!oneThumb||aimer.id===null)side.querySelector('.knob').style.transform=`translate(${Math.cos(rad)*52}%,${Math.sin(rad)*52}%)`;
+  side.classList.toggle('guard',oneThumb&&blocking);side.classList.toggle('cue',oneThumb&&cue);if(oneThumb)showOne(out,cool,two,cue,abilityReady());
+  $('block').classList.toggle('on',blocking);$('swap').hidden=!two;
+  power.hidden=out&&ffa.online;power.className=out||abilityReady()?cue?'ready cue':'ready':'';power.style.setProperty('--left',cool?P.cool/COOLDOWN:0);power.firstChild.textContent=out?'Skip':cool?Math.ceil(P.cool):a.name;power.classList.toggle('count',cool&&!out);
+}
+const TOUCH_WORDS={riposte:'Riposte: use it when his weapon flashes gold to strike back.',feint:'Feint: use it in mid-swing, then choose a new side.',break:'Guard break: slow, but smashes any block.'};
+const ONE_WORDS={riposte:'Riposte: tap when his weapon flashes gold to strike back.',feint:'Feint: tap to swing, then slide to a new side.',break:'Guard break: tap twice. Slow, but smashes any block.'};
+const abilityWords=a=>touching?(oneThumb?ONE_WORDS:TOUCH_WORDS)[a.id]:a.text;
+function wordCards(){if(screen==='fighter')setCards(net.picking);}
 function mouseDir(e){
   const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*VIEW.w-VIEW.w/2,y=(e.clientY-r.top)/r.height*VIEW.h-VIEW.h/2;
   if(Math.hypot(x,y)<25)return aim;
-  const a=Math.atan2(y,x)*180/Math.PI;
-  const gap=d=>Math.abs(((a-d.a+540)%360)-180);
-  return DIRS.reduce((best,d,i)=>gap(d)<gap(DIRS[best])?i:best,0);
+  return sideAt(x,y);
 }
-addEventListener('mousemove',e=>{aim=mouseDir(e);});
+addEventListener('mousemove',e=>{if(!touching)aim=mouseDir(e);}); // a browser also makes up mouse events for a finger; those are left out
 cv.addEventListener('mousedown',e=>{ // mouse events, so both buttons register when held together
-  e.preventDefault();aim=mouseDir(e);
+  e.preventDefault();if(touching)return;aim=mouseDir(e);
   if(e.button===2)blocking=true;else if(e.button===0)swing(aim);
 });
-addEventListener('mouseup',e=>{if(e.button===2)blocking=false;});
+addEventListener('mouseup',e=>{if(e.button===2&&!touching)blocking=false;});
 document.querySelector('main').addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('keydown',e=>{
-  if(e.key==='Escape'){if(paused)resume();else if(['mode','fighter','foe','custom','history','guide','settings'].includes(screen))goBack();else pause();return;}
-  if(e.code==='KeyE'){if(!e.repeat){if(ffa&&ffa.hp<=0)skipFfa();else useAbility();}return;}
+  if(e.key==='Escape'){if(paused)resume();else if(['where','mode','fighter','foe','custom','history','guide','settings'].includes(screen))goBack();else pause();return;}
+  if(e.code==='KeyE'){if(!e.repeat)useOrSkip();return;}
   if(e.code==='KeyQ'){if(!e.repeat)switchTarget();return;}
   if(['KeyW','KeyA','KeyS','KeyD'].includes(e.code)){e.preventDefault();keys[e.code]=true;}
 });
 addEventListener('keyup',e=>{keys[e.code]=false;});
-addEventListener('blur',()=>{keys={};blocking=false;});
+addEventListener('blur',()=>{keys={};letGo();});
 function showMute(){$('mute').lastChild.textContent=muted?'Off':'On';}
 $('mute').addEventListener('click',()=>{muted=!muted;initAudio();setLevels();
   try{localStorage.setItem('duelMute',muted?'1':'0');}catch(e){}showMute();$('mute').blur();});
@@ -2923,7 +3138,7 @@ showMute();
 for(const[id,k]of[['musicVol','music'],['fxVol','fx']]){const el=$(id);el.value=Math.round(level[k]*100);
   el.addEventListener('input',()=>{level[k]=el.value/100;initAudio();setLevels();try{localStorage.setItem('duelVolume',JSON.stringify(level));}catch(e){}});
   if(k==='fx')el.addEventListener('change',()=>play('clash',hero.weapon));} // lets you hear the new level
-for(const ev of['pointerdown','keydown'])addEventListener(ev,initAudio,{once:true}); // a browser allows sound only after the first click or key
+for(const ev of['pointerdown','pointerup','touchend','keydown'])addEventListener(ev,initAudio,{once:true}); // a browser allows sound only after the first click or key
 function showQuality(){$('quality').lastChild.textContent={high:'High: always full size',auto:'Auto: eases off if it runs slowly',low:'Low: for slow computers'}[quality];}
 $('quality').addEventListener('click',()=>{setQuality({high:'auto',auto:'low',low:'high'}[quality]);Object.assign(pace,{scale:1,n:0,sum:0,was:0,slow:0,skip:20,done:false});try{localStorage.setItem('duelQuality',quality);}catch(e){}showQuality();$('quality').blur();});
 // a small line at the bottom: how fast it runs, how large the picture is drawn, and how large it is shown
@@ -2933,14 +3148,15 @@ function readOut(now){
   const gap=now-meter.last;meter.last=now;if(!stats||gap<=0||gap>2000||document.hidden){meter.n=meter.slow=0;meter.from=now;return;}
   meter.n++;meter.slow=Math.max(meter.slow,gap);if(now-meter.from<500)return;
   const fps=Math.round(meter.n*1000/(now-meter.from)),full=glProg&&bg.width===SHOWN.w&&bg.height===SHOWN.h;
-  $('stats').textContent=`${fps} fps, slowest frame ${Math.round(meter.slow)} ms | drawn ${glProg?bg.width+'x'+bg.height:'flat'}, shown ${SHOWN.w}x${SHOWN.h}${full?' (exact)':glProg?` (${Math.round(bg.width/SHOWN.w*100)}%)`:''} | pixel ratio ${+SHOWN.ratio.toFixed(2)}\n${place} | ${quality} | ${noChip?'NO GRAPHICS CARD IN USE: ':''}${chip}`;
+  if(touching)$('stats').textContent=`${fps} fps, slowest ${Math.round(meter.slow)} ms\n${bg.width}x${bg.height} of ${SHOWN.w}x${SHOWN.h}${full?' (exact)':''}\n${place}, ${quality}`;
+  else $('stats').textContent=`${fps} fps, slowest frame ${Math.round(meter.slow)} ms | drawn ${glProg?bg.width+'x'+bg.height:'flat'}, shown ${SHOWN.w}x${SHOWN.h}${full?' (exact)':glProg?` (${Math.round(bg.width/SHOWN.w*100)}%)`:''} | pixel ratio ${+SHOWN.ratio.toFixed(2)}\n${place} | ${quality} | ${noChip?'NO GRAPHICS CARD IN USE: ':''}${chip}`;
   meter.n=meter.slow=0;meter.from=now;
 }
 function showStats(){$('stats').hidden=!stats;$('readout').lastChild.textContent=stats?'On: speed and picture size':'Off';}
 $('readout').addEventListener('click',()=>{stats=!stats;try{localStorage.setItem('duelStats',stats?'1':'0');}catch(e){}showStats();$('readout').blur();});showStats();
 showQuality();
 function startFight(){initAudio();const quit=forfeit();computerTally();newMatch();beginRound();if(quit){say('The computer takes your crown');msgT=2;}}
-function hideCards(){setScreen('panel');$('cards').hidden=true;$('cards').style.display='none';$('after').hidden=false;}
+function hideCards(){$('next').hidden=true;setScreen('panel');$('cards').hidden=true;$('cards').style.display='none';$('after').hidden=false;}
 function pause(){ // freezes the fight and offers a way out
   if(paused||!running&&(!fall||match.over))return;
   paused=true;keys={};blocking=false;
@@ -2954,25 +3170,25 @@ function pause(){ // freezes the fight and offers a way out
 }
 function resume(){paused=false;setScreen('fight');$('over').style.display='none';$('menu').hidden=false;$('resume').blur();}
 // ---- Screens: main, fighter, foe, custom, panel (paused, waiting or finished) and fight ----
-function setScreen(name){screen=name;document.querySelector('main').classList.toggle('menus',['main','mode','fighter','foe','custom','history','guide','settings'].includes(name));if(name!=='custom')trying=null;}
+function setScreen(name){screen=name;document.querySelector('main').classList.toggle('menus',['main','where','mode','fighter','foe','custom','history','guide','settings'].includes(name));document.querySelector('main').classList.toggle('fighting',name==='fight');if(name!=='fight')letGo();if(name!=='custom')trying=null;}
 function openMenu(name,title,sub,back){
   setScreen(name);$('over').className=name;$('over').style.display='flex';$('menu').hidden=true;$('title').textContent=title;$('sub').textContent=sub;
   const cards=name==='fighter'||name==='foe';$('cards').hidden=!cards;$('cards').style.display=cards?'':'none';
-  $('after').hidden=!back;$('resume').hidden=$('go').hidden=$('home').hidden=true;$('back').textContent=back||'';$('over').scrollTop=0;
+  $('after').hidden=!back;$('next').hidden=$('resume').hidden=$('go').hidden=$('home').hidden=true;$('back').textContent=back||'';$('over').scrollTop=0;
 }
 const quitSaid=()=>{const t=net.said||'';net.said='';return t;}; // told once
 function showMain(){
-  $('version').textContent='Version '+PROTO+'.5'; // the part after the dot is for looks only, so both can play together
+  $('version').textContent='Version '+PROTO+'.11'; // the part after the dot is for looks only, so both can play together
   openMenu('main','Three Blades, One Crown',quitSaid());
   fig.who=self.who=null;cur=null;
 }
 // the same cards pick your fighter first, then your opponent
 function setCards(you){net.picking=you;
   document.querySelectorAll('#cards button').forEach((card,i)=>{const w=WARRIORS[i];
-    card.querySelector('span').textContent=you?w.you.line+'\n'+w.ability.text:w.line;
+    card.querySelector('span').textContent=you?w.you.line+'\n'+abilityWords(w.ability):w.line;
     card.querySelector('.you').hidden=!you;card.querySelector('.foe').hidden=you;});}
-function showModes(mode){if(mode)net.friends=mode==='friends';openMenu('mode',net.friends?'Play online':'Solo play','Choose a mode.','Back');}
-function showFighters(three){if(three!==undefined)net.three=three;setCards(true);openMenu('fighter','Choose your fighter',net.friends?net.three?'Then you wait for your friends to join.':'Then you wait for your friend to join.':net.three?'You face the other two.':'Pick who you want to play.','Back');}
+function showModes(mode){if(mode)net.friends=mode==='friends';openMenu('mode',net.friends?net.quick?'Matchmaking':'Local':'Solo play','Choose a mode.','Back');}
+function showFighters(three){if(three!==undefined)net.three=three;setCards(true);openMenu('fighter','Choose your fighter',net.friends?net.quick?'Then you join the waiting line.':net.three?'Then you wait for your friends to join.':'Then you wait for your friend to join.':net.three?'You face the other two.':'Pick who you want to play.','Back');}
 function showFoes(){setCards(false);openMenu('foe','Choose your opponent',quitSaid()+`You are the ${hero.name}. Pick who to fight.`,'Back');}
 function setHero(w){hero=w;$('youName').textContent=`You (${w.name})`;self.who=null;trails.me.length=0;cur=null;try{localStorage.setItem('duelHero',w.model3d);}catch(e){}}
 // ---- Customize ----
@@ -2984,7 +3200,7 @@ function showHistory(){
   const table=(first,rows)=>{const t=el('table'),h=el('thead'),b=el('tbody'),line=(cells,tag,cls)=>{const r=el('tr',null,cls);cells.forEach((c,i)=>{const q=el(i?tag:'th',c);if(tag==='th')q.scope='col';else if(!i)q.scope='row';r.append(q);});return r;};
     h.append(line([first,'Won','Lost','Win rate'],'th'));for(const[name,w,l,cls]of rows)b.append(line([name,w,l,rate(w,l)],'td',cls));t.append(h,b);return t;};
   const{computer:c,friends:f,ffa:v}=totals(),log=matchLog(),n=c[0]+f[0]+v[0],duels=c[0]+f[0]+c[1]+f[1],all=n+c[1]+f[1]+v[1],box=$('history'),out=[];
-  out.push(part('Your record',table('Against',[['Computer',...c],['Friends',...f],['Free for all',...v],['All matches',n,all-n,'sum']])));
+  out.push(part('Your record',table('Against',[['Computer',...c],['Other players',...f],['Free for all',...v],['All matches',n,all-n,'sum']])));
   const next=allStyles().filter(o=>o.need>n).sort((x,y)=>x.need-y.need)[0];if(next)out[0].append(Object.assign(el('p',`Next unlock at ${next.need} win${next.need===1?"":"s"}: ${fullName(next).toLowerCase()}.`),{style:'margin-top:8px'}));
   if(log.length){
     let run=0,best=0;for(const q of log){run=q[1]?run+1:0;best=Math.max(best,run);}
@@ -2992,7 +3208,7 @@ function showHistory(){
     out.push(part('Playing as',table('Fighter',by(2,''))),part('Fighting against',table('Opponent',by(3,''))));
     out.push(part('Win streak',el('p',`Now ${run}, best ${best}.`)));
     const ul=el('ul');for(const q of log.slice(-15).reverse()){const li=el('li',null,q[1]?'won':'lost');
-      li.append(el('b',q[1]?'Won':'Lost'),el('span',`${q[4]} to ${q[5]} as the ${WARRIORS[q[2]].name}, against ${q[6]?'a friend\'s':'the computer\'s'} ${WARRIORS[q[3]].name}`),el('i',new Date(q[0]).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})));ul.append(li);}
+      li.append(el('b',q[1]?'Won':'Lost'),el('span',`${q[4]} to ${q[5]} as the ${WARRIORS[q[2]].name}, against ${q[6]?'another player\'s':'the computer\'s'} ${WARRIORS[q[3]].name}`),el('i',new Date(q[0]).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})));ul.append(li);}
     out.push(part('Recent matches',ul));
   }
   if(log.length<duels)out.push(el('p',log.length?'Fighters, streaks and recent matches count from Version 11.5 on.':'Your next match starts a list here, with a record for each fighter and your win streak.'));
@@ -3019,20 +3235,23 @@ function showOptions(note){
 const focusPick=id=>{const b=[...document.querySelectorAll('#custom button')].find(q=>q.dataset.pick===id);if(b)b.focus();};
 function leaveFight(){
   if(ffa||net.mode==='tri-wait'){leaveOnline();endFfa();running=paused=false;computerTally();newMatch();showScore();$('round').textContent='Best of 3';reset();return;}
-  const quit=forfeit(),to=mine?'your friend':'the computer';net.said=quit?`You quit, so ${to} takes your crown. `:'';leaveOnline(quit&&mine?net.vs:null);running=paused=false;computerTally();newMatch();showScore();$('round').textContent='Best of 3';reset();}
+  const quit=forfeit(),to=mine?`your ${pal()}`:'the computer';net.said=quit?`You quit, so ${to} takes your crown. `:'';leaveOnline(quit&&mine?net.vs:null);running=paused=false;computerTally();newMatch();showScore();$('round').textContent='Best of 3';reset();}
 function goBack(){
   if(screen==='foe')return showFighters();
   if(screen==='history'||screen==='guide')return showSettings();
   if(screen==='fighter')return showModes();
-  if(screen==='mode'||screen==='custom'||screen==='settings')return showMain();
+  if(screen==='mode'&&net.friends)return showWhere();
+  if(screen==='where'||screen==='mode'||screen==='custom'||screen==='settings')return showMain();
   if(ffa||net.mode==='tri-wait'){const on=net.friends;leaveFight();if(on)showMain();else showFighters();return;}
   leaveFight();if(net.friends)showMain();else showFoes();
 }
-$('go').addEventListener('click',()=>{if(net.mode==='tri-wait'){net.want=true;share({want:1});$('go').hidden=true;}else if(ffa){if(paused){paused=false;freshFfa();ffa.crown=null;ffaRound();}else rematchFfa();}else if(mine)askRematch();else startFight();});
+$('go').addEventListener('click',()=>{if(net.mode==='queue')insteadOfWaiting();else if(net.mode==='tri-wait'){net.want=true;share({want:1});$('go').hidden=true;}else if(ffa){if(paused){paused=false;freshFfa();ffa.crown=null;ffaRound();}else rematchFfa();}else if(mine)askRematch();else startFight();});
 $('back').addEventListener('click',goBack);
 $('home').addEventListener('click',()=>{leaveFight();showMain();});
 $('solo').addEventListener('click',()=>showModes('solo'));
-$('online').addEventListener('click',()=>showModes('friends'));
+$('online').addEventListener('click',showWhere);if(window.claude)$('local').lastChild.textContent='Play with friends who have this game open';
+$('local').addEventListener('click',()=>{net.quick=false;net.where='';showModes('friends');});$('quick').addEventListener('click',()=>{net.quick=true;showModes('friends');});
+$('next').addEventListener('click',()=>{const w=hero;leaveFight();findMatch(w);});
 $('duel').addEventListener('click',()=>showFighters(false));
 $('three').addEventListener('click',()=>showFighters(true));
 $('looks').addEventListener('click',showCustom);
@@ -3043,7 +3262,7 @@ $('learn').addEventListener('click',()=>{openMenu('guide','How to play','','Back
 $('menu').addEventListener('click',pause);
 $('resume').addEventListener('click',resume);
 function choose(w){
-  if(net.picking){setHero(w);reset();if(net.three){if(net.friends)findTrio(w);else soloFfa();}else if(net.friends)findFriend(w);else showFoes();return;}
+  if(net.picking){setHero(w);reset();if(net.friends&&net.quick)findMatch(w);else if(net.three){if(net.friends)findTrio(w);else soloFfa();}else if(net.friends)findFriend(w);else showFoes();return;}
   foe=w;$('foeName').textContent=w.name;startFight();}
 initGL();init3D();try{localStorage.removeItem('duelView');}catch(e){}
 // each card shows the same figure you'll fight, or the one you'll play in your own colors
@@ -3061,7 +3280,7 @@ function paintCards(){WARRIORS.forEach((w,i)=>{for(const you of[true,false]){ //
 paintCards();
 try{const w=WARRIORS.find(q=>q.model3d===localStorage.getItem('duelHero'));setHero(w||hero);}catch(e){}
 computerTally();showMain();loadSaved();
-reset();requestAnimationFrame(loop);
+reset();setTouch(handheld);requestAnimationFrame(loop);
 </script>
 
 </body></html>
