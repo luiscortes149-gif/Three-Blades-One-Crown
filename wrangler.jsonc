@@ -1,0 +1,8 @@
+{
+  // Tells Cloudflare how to run worker.js. The name must stay the same as the project's name in Cloudflare.
+  "name": "three-blades-one-crown",
+  "main": "worker.js",
+  "compatibility_date": "2026-10-01",
+  "durable_objects": { "bindings": [{ "name": "LOBBY", "class_name": "Lobby" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Lobby"] }]
+}
