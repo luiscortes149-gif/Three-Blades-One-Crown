@@ -2290,7 +2290,7 @@ const QUIET=450,FROZEN=950,SAY=2500,GIVE_UP=25000; // milliseconds without news:
 const PROTO=13; // both players need the same rules; raise this when the rules change
 const MIRROR=[0,2,1,4,3]; // his right is your left
 const num=(v,lo,hi,d=0)=>typeof v==='number'&&isFinite(v)?Math.max(lo,Math.min(hi,v)):d;
-const NO_ROOM='Online duels need both of you signed in to Claude, with this game shared to your friend by invitation as a Commenter.';
+const NO_ROOM=window.claude?'Online duels need both of you signed in to Claude, with this game shared to your friend by invitation as a Commenter.':'The game server did not answer. Check your connection, then try again in a minute.';
 const token=()=>Math.random().toString(36).slice(2,12)+Date.now().toString(36);
 const share=o=>{if(net.room)net.room.presence(o).catch(()=>{});};
 const others=any=>net.room?net.room.peers().filter(p=>!p.sameTab&&p.kind==='viewer'&&typeof p.presence.q==='string'&&(any||p.presence.v===PROTO)):[];
@@ -2393,14 +2393,64 @@ function showTally(){
   for(const[id,n,k]of[['youWins',tally.me,1],['foeWins',tally.him,-1]]){const el=$(id);
     el.hidden=!(tally.me+tally.him);el.firstChild.hidden=tally.crown!==k;el.lastChild.textContent=n+(n===1?' win':' wins');}
 }
+// ---- The game's own server, used wherever the game runs outside Claude ----
+// It offers the same few calls as Claude's room, so the rest of the online code is the same in both places.
+const SERVER=''; // the server's web address, for play outside Discord. Inside Discord it is reached through the /server mapping
+const inDiscord=/(^|\.)discordsays\.com$/.test(location.hostname);
+function serverRoads(){ // the addresses to try
+  const q=new URLSearchParams(location.search),lobby='lobby='+(inDiscord?'d-'+(q.get('instance_id')||q.get('channel_id')||'all'):'web').replace(/[^\w.-]/g,'').slice(0,100);
+  return(inDiscord?[`wss://${location.host}/server`,`wss://${location.host}/.proxy/server`]:SERVER?[SERVER.replace(/^http/,'ws')]:[]).map(u=>`${u}/?${lobby}`);
+}
+function openServer(){return new Promise((ok,no)=>{
+  const roads=serverRoads();if(!roads.length){no({code:'not_granted'});return;}
+  const code=()=>Array.from(crypto.getRandomValues(new Uint8Array(12)),v=>(v%36).toString(36)).join(''),id=code(),key=code(),rooms=new Map();
+  let line=null,up=false,ever=false,over=false,road=0,tries=0,lostAt=0,heard=0,opened=0,redial=0;
+  const say=m=>{if(up)try{line.send(typeof m==='string'?m:JSON.stringify(m));}catch(e){}};
+  const me=r=>({peer:id,by:null,isMe:true,sameTab:true,kind:'viewer',guest:false,presence:r.me,updatedAt:Date.now()});
+  function make(name){
+    const r={me:{},ps:new Map(),news:{},wait:0,joined:null,errs:[]};
+    const push=()=>{r.wait=0;if(!up){r.news={};return;}const n=r.news;r.news={};if(Object.keys(n).length)say(['set',name,n]);}; // after a drop everything is sent again anyway
+    const alive=()=>!over&&rooms.get(name)===r;
+    r.api={name,own:true,
+      presence(o){if(!alive())return Promise.reject({code:'invalid_argument'});for(const k in o){if(o[k]===null)delete r.me[k];else r.me[k]=o[k];r.news[k]=o[k]??null;}if(!r.wait)r.wait=setTimeout(()=>r.push(),Math.max(0,28-(performance.now()-(r.sent||-99))));return Promise.resolve();},
+      peers:()=>[me(r),...r.ps.values()],onPeers(f,e){if(e)r.errs.push(e);return()=>{};},connected:()=>up,
+      leave(){if(alive()&&name){rooms.delete(name);say(['leave',name]);}return Promise.resolve();},
+      join(n){const old=rooms.get(n);if(old)return Promise.resolve(old.api);if(!up)return Promise.reject({code:'upstream_error'});const q=make(n);say(['join',n]);
+        return new Promise((y,x)=>{q.joined=()=>y(q.api);setTimeout(()=>{if(q.joined){q.joined=null;rooms.delete(n);x({code:'upstream_error'});}},8000);});},
+      quit(){finish();}};
+    const first=push;r.push=()=>{r.sent=performance.now();first();};rooms.set(name,r);return r;
+  }
+  const put=(r,k,p)=>r.ps.set(k,{peer:k,by:null,isMe:false,sameTab:false,kind:'viewer',guest:true,presence:p,updatedAt:Date.now()});
+  function hear(e){
+    heard=performance.now();if(e.data==='.')return;let m;try{m=JSON.parse(e.data);}catch(x){return;}if(!Array.isArray(m))return;
+    const[what,name,a,b]=m,r=rooms.get(name);if(!r)return;
+    if(what==='here'){r.ps.clear();for(const q of Array.isArray(a)?a:[])if(Array.isArray(q)&&q[1]&&typeof q[1]==='object')put(r,String(q[0]),q[1]);say(['all',name,r.me]);r.news={};if(r.joined){const f=r.joined;r.joined=null;f();}}
+    else if(what==='left')r.ps.delete(a);
+    else if((what==='all'||what==='set')&&b&&typeof b==='object'){const was=r.ps.get(a),p=what==='set'&&was?{...was.presence}:{};for(const k of Object.keys(b))if(b[k]===null)delete p[k];else p[k]=b[k];put(r,String(a),p);}
+  }
+  function dial(){
+    if(over)return;let ws;opened=performance.now();try{ws=new WebSocket(`${roads[road%roads.length]}&id=${id}&key=${key}`);}catch(e){later();return;}
+    line=ws;ws.onmessage=e=>{if(line===ws)hear(e);};ws.onclose=ws.onerror=()=>{if(line===ws){line=null;const was=up;up=false;if(was)lostAt=performance.now();later();}};
+    ws.onopen=()=>{if(line!==ws)return;up=true;tries=0;lostAt=0;heard=performance.now();for(const n of rooms.keys())if(n)say(['join',n]);if(!ever){ever=true;ok(lobby.api);}};
+  }
+  function later(){
+    if(over)return;tries++;if(!ever){road++;if(tries>=roads.length*2){over=true;clearInterval(beat);no({code:'upstream_error'});return;}}
+    else if(performance.now()-lostAt>60000){const all=[...rooms.values()];finish();for(const r of all)for(const f of r.errs)f({code:'upstream_error'});return;}
+    clearTimeout(redial);redial=setTimeout(dial,Math.min(1500,250*2**Math.min(tries,3)));
+  }
+  function finish(){if(over)return;say(['bye']);over=true;up=false;clearInterval(beat);clearTimeout(redial);const l=line;line=null;if(l)setTimeout(()=>{try{l.close();}catch(e){}},50);removeEventListener('pagehide',finish);}
+  const beat=setInterval(()=>{const now=performance.now();if(up){say('.');if(now-heard>12000){const l=line;line=null;up=false;lostAt=now;try{l.close();}catch(e){}later();}}else if(line&&now-opened>6000){const l=line;line=null;try{l.close();}catch(e){}later();}},4000); // a line that has gone quiet is given up and dialled again
+  const lobby=make('');addEventListener('pagehide',finish);dial();
+});}
+
 async function connect(){
   if(net.room)return true;
-  const room=window.claude&&window.claude.use?await window.claude.use('room').catch(()=>null):null;
+  const room=window.claude&&window.claude.use?await window.claude.use('room').catch(()=>null):await openServer().catch(()=>null);if(net.room){if(room&&room.quit)room.quit();return true;}
   if(!room)return false;
   net.room=room;
   room.onPeers(()=>{},()=>{net.room=null;if(net.mode==='tri'||net.mode==='tri-wait'){running=false;paused=false;net.mode=null;endFfa();panel('The match is over','The connection was lost.');}else if(net.mode)friendLeft('The connection was lost.');});
   // keeps talking even while drawing is slow or the game is behind another window
-  if(!net.clock)try{const w=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),40)'])));w.onmessage=speak;net.clock=w;}catch(e){net.clock=setInterval(speak,40);}
+  if(!net.clock)try{const w=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),40)'])));w.onmessage=speak;w.onerror=()=>{if(net.clock===w)net.clock=setInterval(speak,40);};net.clock=w;}catch(e){net.clock=setInterval(speak,40);}
   return true;
 }
 function panel(title,sub){ // a message with only a way out
@@ -2464,7 +2514,9 @@ function sendState(now){
   const o=friend(),both=net.duel&&o&&o.presence.j;
   if(both){net.duel.presence({f}).catch(()=>{});if(!net.alone){net.alone=true;share({f:null});}}else{net.alone=false;share({f});}
 }
-function speak(){if(net.mode==='fight'&&net.round)sendState(performance.now());else if(net.mode==='tri'&&ffa){const now=performance.now();if(now-last>250)advance(now);else if(running||fall)sendFfa(now);}}
+function speak(){
+  if(net.room&&net.room.quit){const now=performance.now();if(net.mode)net.idle=0;else if(!net.idle)net.idle=now;else if(now-net.idle>60000){net.idle=0;const r=net.room;net.room=null;r.quit();}} // nobody is playing online here: hang up
+  if(net.mode==='fight'&&net.round)sendState(performance.now());else if(net.mode==='tri'&&ffa){const now=performance.now();if(now-last>250)advance(now);else if(running||fall)sendFfa(now);}}
 function listen(now,o){ // the newest word from him, from either room
   let best=null;const hear=f=>{if(f&&typeof f==='object'&&f.rd===net.round&&whole(f.k)&&(!best||f.k>best.k))best=f;};
   hear(o&&o.f);if(net.duel){const p=net.duel.peers().find(q=>q.peer===net.peer);hear(p&&p.presence.f);}
@@ -2910,7 +2962,7 @@ function openMenu(name,title,sub,back){
 }
 const quitSaid=()=>{const t=net.said||'';net.said='';return t;}; // told once
 function showMain(){
-  $('version').textContent='Version '+PROTO+'.4'; // the part after the dot is for looks only, so both can play together
+  $('version').textContent='Version '+PROTO+'.5'; // the part after the dot is for looks only, so both can play together
   openMenu('main','Three Blades, One Crown',quitSaid());
   fig.who=self.who=null;cur=null;
 }
