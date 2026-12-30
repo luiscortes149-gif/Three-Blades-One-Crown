@@ -25,8 +25,9 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);m
 .bar i{display:block;height:100%;width:100%}
 .hp i{background:var(--hp)} .st i{background:var(--st)}
 .foe{text-align:right} .foe i{margin-left:auto}
-.stage{position:absolute;inset:0;display:grid;place-items:center}
-#c{display:block;touch-action:none;cursor:crosshair}
+.stage{position:absolute;inset:0;overflow:hidden}
+#c,#view{position:absolute;display:block}#c{touch-action:none;cursor:crosshair}#view{pointer-events:none}
+#stats{position:absolute;z-index:3;left:0;right:0;bottom:calc(4px + var(--bottom));text-align:center;font:500 11px/1.35 ui-monospace,Consolas,monospace;color:#dfe5ee;text-shadow:0 1px 2px #000,0 0 3px #000;pointer-events:none;white-space:pre-line;padding:0 8px}#stats[hidden]{display:none}
 #over{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#10141ae6;text-align:center;zoom:var(--z);padding:calc(12px + var(--top)) var(--right) calc(12px + var(--bottom)) var(--left);overflow:auto}
 #cards{display:flex;gap:10px;justify-content:center;max-width:100%}
 #cards button{display:flex;flex-direction:column;align-items:center;gap:4px;width:180px;min-width:0;line-height:1.35}
@@ -110,12 +111,14 @@ p{color:var(--dim);line-height:1.5;margin:10px 0 0}
  <div class="foe"><span class="tally" id="foeWins" hidden><i role="img" aria-label="Wears the crown"></i><span></span></span><span id="foeName">Knight</span><div class="bar hp"><i id="ehp"></i></div><div class="bar st"><i id="est"></i></div><div id="other"><span id="otherName"></span><div class="bar hp"><i id="ohp"></i></div></div></div>
 </div>
 <div class="stage">
+ <canvas id="view" width="960" height="600" aria-hidden="true"></canvas>
  <canvas id="c" width="960" height="600" aria-label="Duel arena"></canvas>
  <button id="menu" hidden>Menu</button>
+ <div id="stats" hidden></div>
  <div id="over"><h2 id="title">Choose your fighter</h2><div id="sub">Pick who you want to play.</div>
   <div id="cards"></div>
   <div id="nav"><button id="solo">Solo play<span>Fight the computer</span></button><button id="online">Play online<span>Duel a friend</span></button><button id="looks">Customize<span>Colors, armor, helmets and crowns</span></button><button id="setup">Settings<span>Sound, match history, how to play</span></button></div>
-  <div id="settings"><button id="past">Match history<span>Wins, losses and recent matches</span></button><button id="learn">How to play<span>Controls, abilities and rules</span></button><button id="mute">Sound<span>On</span></button><button id="quality">Graphics<span>High</span></button><label>Music<input id="musicVol" type="range" min="0" max="100"></label><label>Effects<input id="fxVol" type="range" min="0" max="100"></label></div>
+  <div id="settings"><button id="past">Match history<span>Wins, losses and recent matches</span></button><button id="learn">How to play<span>Controls, abilities and rules</span></button><button id="mute">Sound<span>On</span></button><button id="quality">Graphics<span>High</span></button><button id="readout">Speed readout<span>On</span></button><label>Music<input id="musicVol" type="range" min="0" max="100"></label><label>Effects<input id="fxVol" type="range" min="0" max="100"></label></div>
   <div id="modes"><button id="duel">Duel<span>One on one, best of three rounds</span></button><button id="three">Free for all<span>Three fighters, last one standing</span></button></div>
   <div id="version"></div>
   <div id="custom"><div id="whom"></div><div id="opts"></div><div id="note" role="status"></div></div>
@@ -205,12 +208,12 @@ const DIRS=[ // angle is where on screen the blow comes from
  {a:-90},{a:180},{a:0},{a:125},{a:55}]; // top, left, right, low left, low right
 const HALF=8,MIN_GAP=2,F=500,EYE=1.45,HORIZON=210,NEAR=.3;
 const $=id=>document.getElementById(id), cv=$('c');
-let g=cv.getContext('2d',{alpha:false});
+let g=cv.getContext('2d');
 let screen='main';
 let match={me:0,him:0,over:false}; // rounds won. The first to WINS takes the match
 let fall=null; // the moments after a round ends: t seconds in, won: 1 you, -1 him, 0 both fell, null not known yet
-let P,E,running=false,paused=false,aim=0,blocking=false,keys={},walk=0,msg='',msgT=0,flash=0,shake=0,last=0,frameDt=0,hi=true;
-try{hi=localStorage.getItem('duelQuality')!=='low';}catch(e){}
+let P,E,running=false,paused=false,aim=0,blocking=false,keys={},walk=0,msg='',msgT=0,flash=0,shake=0,last=0,frameDt=0,hi=true,ease=false; // hi: every effect. ease: may shrink the 3D picture when it runs slowly; otherwise it is always drawn at the size it is shown
+let quality='';try{quality=localStorage.getItem('duelQuality')||'';}catch(e){}
 
 const fighter=()=>({hp:100,max:100,st:100,state:'idle',t:0,dur:1,dir:0,block:false,kind:'swing',n:0,counter:0,after:.3,broke:false,cool:0});
 function reset(){fall=null;P=fighter();E=fighter();E.hp=E.max=mine?foe.you.health:foe.health;P.hp=P.max=hero.you.health;E.wait=1.2;E.react=foe.react;E.read=0;E.plan=null;clock=0;seenLog=[];P.x=0;P.z=-2;E.x=0;E.z=1;blocking=false;keys={};walk=0;msg='';msgT=0;flash=shake=0;sparks=[];bursts=[];cur=null;trails.me.length=trails.him.length=0;}
@@ -680,9 +683,12 @@ function trail(who,swinging,h,t){
 }
 
 // ---- Arena: a castle courtyard at dusk. The sky is a small shader; everything else is one fixed model with its own shadows. Flat colors if WebGL is unavailable. ----
-const bg=document.createElement('canvas');
-let eased=null;try{const q=JSON.parse(localStorage.getItem('duelPace'));if(q&&Date.now()-q.at<432e5&&q.fine>0&&q.fine<=1&&q.scale>=.5&&q.scale<=1)eased=q;}catch(e){} // what this device needed last time, kept for half a day
-const gl=bg.getContext('webgl',{powerPreference:'high-performance',antialias:!(eased&&eased.last)}); // on a laptop with two graphics chips, ask for the fast one
+const bg=$('view');
+let eased=null;try{const q=JSON.parse(localStorage.getItem('duelPace2'));if(q&&Date.now()-q.at<432e5&&q.scale>=.5&&q.scale<=1)eased=q;}catch(e){} // what Auto settled on last time, kept for half a day
+const gl=bg.getContext('webgl',{powerPreference:'high-performance',antialias:!(quality==='auto'&&eased&&eased.last)}); // on a laptop with two graphics chips, ask for the fast one
+const chip=(()=>{try{const x=gl.getExtension('WEBGL_debug_renderer_info'),n=String(gl.getParameter(x?x.UNMASKED_RENDERER_WEBGL:gl.RENDERER)),a=n.match(/^ANGLE \([^,]*, ?(.*)\)$/);return(a?a[1]:n).replace(/ ?(\(0x[0-9a-f]+\)|Direct3D.*|OpenGL.*|, ?D3D.*|vs_.*)/gi,'').trim().slice(0,48)||'unknown';}catch(e){return gl?'unknown':'none';}})();
+const noChip=/swiftshader|llvmpipe|software|basic render/i.test(chip); // no graphics card is helping: the processor draws every pixel
+const setQuality=q=>{quality=['high','auto','low'].includes(q)?q:noChip?'auto':'high';hi=quality!=='low';ease=quality!=='high';};setQuality(quality);
 let glProg=null,glQuad=null,U={},SET=null; // SET: the courtyard's program, shape, shadows and fires
 const ROOM=10.5; // walls. Fighters stay inside the square of paving in the middle
 const FIRES=[[-3.25,2.55,10.1],[3.25,2.55,10.1],[-3.7,2.3,-10.1],[3.7,2.3,-10.1],[10.1,2.5,-6.55],[10.1,2.5,6.55],[-10.1,2.5,-6.55],[-10.1,2.5,6.55],[8.85,1.22,8.85],[8.85,1.22,-8.85],[-8.85,1.22,8.85],[-8.85,1.22,-8.85]]; // eight torches, then four braziers
@@ -989,8 +995,8 @@ function drawSet(view){ // view: what the camera needs, or null while drawing th
   if(view){gl.depthMask(true);gl.depthFunc(gl.LESS);}
   for(let i=1;i<5;i++)gl.disableVertexAttribArray(i);
 }
-bg.addEventListener('webglcontextlost',e=>{e.preventDefault();glProg=null;R3=null;SET=null;});
-bg.addEventListener('webglcontextrestored',()=>{initGL();init3D();});
+bg.addEventListener('webglcontextlost',e=>{e.preventDefault();glProg=null;R3=null;SET=null;bg.style.visibility='hidden';measure();});
+bg.addEventListener('webglcontextrestored',()=>{initGL();init3D();bg.style.visibility='';measure();});
 // camera stands behind you and always faces the enemy
 function toCam(x,z){const [fx,fz]=cam.fwd,dx=x-cam.x,dz=z-cam.z;return[dx*fz-dz*fx,dx*fx+dz*fz];}
 const project=(cx,h,cz)=>[480+F*cx/cz,HORIZON+F*(cam.h-h)/cz];
@@ -998,41 +1004,45 @@ const smooth=(a,b,x)=>{const k=Math.max(0,Math.min(1,(x-a)/(b-a)));return k*k*(3
 function clearOf(x,z){const near=o=>{const dx=o.x-cam.x,dz=o.z-cam.z,k=Math.max(0,Math.min(1,((x-cam.x)*dx+(z-cam.z)*dz)/Math.max(.01,dx*dx+dz*dz)));return Math.hypot(x-cam.x-dx*k,z-cam.z-dz*k);};
   return Math.min(smooth(.62,1.12,Math.min(near(P),near(E))),smooth(1.3,2.4,Math.hypot(x-cam.x,z-cam.z)));}
 // High graphics are drawn at the screen's own sharpness. Only if a device can't keep up does it ease off, a step at a time.
-const pace={fine:1,scale:1,n:0,sum:0,was:0,slow:0,skip:0,undo:null,done:false};if(eased)Object.assign(pace,{fine:eased.fine,scale:eased.scale});
-const keepPaceFor=last=>{try{if(pace.fine===1&&pace.scale===1)localStorage.removeItem('duelPace');else localStorage.setItem('duelPace',JSON.stringify({at:Date.now(),fine:pace.fine,scale:pace.scale,last}));}catch(e){}};
-let sharp=1,room=1; // room: how many real pixels the screen has for each of ours
+const pace={scale:1,n:0,sum:0,was:0,slow:0,skip:0,undo:1,done:false};if(eased&&quality==='auto')pace.scale=eased.scale;
+const keepPaceFor=last=>{try{if(pace.scale===1)localStorage.removeItem('duelPace2');else localStorage.setItem('duelPace2',JSON.stringify({at:Date.now(),scale:pace.scale,last}));}catch(e){}};
+const SHOWN={w:960,h:600,cw:960,ratio:1}; // what the screen gives us: real pixels across and down, page pixels across, and real pixels to each page pixel
 const VIEW={w:960,h:600,x:0,y:0}; // the units shown, and how much lies outside 960 by 600 on the left and on top
+let realBox=null; // the browser's own count of real pixels, when it tells us
 function measure(){
-  const stage=cv.parentElement,w=stage.clientWidth||960,h=stage.clientHeight||600,a=Math.max(.8,Math.min(2.8,w/h)),cw=Math.min(w,h*a),ch=cw/a,css=document.querySelector('main');
+  const stage=cv.parentElement,r=window.devicePixelRatio||1,w=stage.clientWidth||960,h=stage.clientHeight||600,near=(a,b)=>Math.abs(a-b)<2,css=document.querySelector('main');
+  const W=realBox&&near(realBox[0],w*r)?realBox[0]:Math.round(w*r),H=realBox&&near(realBox[1],h*r)?realBox[1]:Math.round(h*r),a=Math.max(.8,Math.min(2.8,W/H)),pw=Math.min(W,Math.round(H*a)),ph=Math.min(H,Math.round(W/a));
+  Object.assign(SHOWN,{w:pw,h:ph,cw:pw/r,ratio:r});
   VIEW.w=a>1.6?600*a:960;VIEW.h=a>1.6?600:960/a;VIEW.x=(VIEW.w-960)/2;VIEW.y=(VIEW.h-600)/2;
-  cv.style.width=cw+'px';cv.style.height=ch+'px';
+  for(const c of[bg,cv]){c.style.width=pw/r+'px';c.style.height=ph/r+'px';c.style.left=Math.floor((W-pw)/2)/r+'px';c.style.top=Math.floor((H-ph)/2)/r+'px';} // whole screen pixels, so nothing is stretched
+  {const k=Math.max(VIEW.w/960,VIEW.h/600)*pw/r/VIEW.w;cv.style.background=glProg?`radial-gradient(circle at 50% 50%,#0000 ${270*k}px,#000c ${600*k}px)`:'none';} // darker toward the corners
   const z=w<h?Math.max(.5,Math.min(1,w/430)):Math.max(.34,Math.min(2,w/900,h/600));css.style.setProperty('--z',z.toFixed(3));css.classList.toggle('narrow',w/z<720);
-  room=Math.max(.6,Math.min(2,cw*(window.devicePixelRatio||1)/VIEW.w,Math.sqrt(2.3e6/(VIEW.w*VIEW.h))));
 }
-measure();addEventListener('resize',measure);if(window.ResizeObserver)new ResizeObserver(measure).observe(cv.parentElement);
-function sharpen(){
-  sharp=hi?Math.max(Math.min(1,room),room*pace.fine):Math.min(1,room);const w=Math.round(VIEW.w*sharp),h=Math.round(VIEW.h*sharp);
-  if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;}g.setTransform(w/VIEW.w,0,0,h/VIEW.h,VIEW.x*w/VIEW.w,VIEW.y*h/VIEW.h);
+measure();addEventListener('resize',measure);
+if(window.ResizeObserver){const o=new ResizeObserver(e=>{const b=e[0].devicePixelContentBoxSize;realBox=b&&b[0]?[b[0].inlineSize,b[0].blockSize]:null;measure();});try{o.observe(cv.parentElement,{box:'device-pixel-content-box'});}catch(e){o.observe(cv.parentElement);}}
+function sharpen(){ // text and effects are always drawn at the size they are shown
+  if((window.devicePixelRatio||1)!==SHOWN.ratio)measure(); // moved to another screen, or zoomed
+  const{w,h}=SHOWN;if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;}
+  g.setTransform(w/VIEW.w,0,0,h/VIEW.h,VIEW.x*w/VIEW.w,VIEW.y*h/VIEW.h);if(glProg)g.clearRect(-VIEW.x-1,-VIEW.y-1,VIEW.w+2,VIEW.h+2);
 }
 function keepPace(ms){
   if(document.hidden)pace.skip=3; // gaps from a hidden tab don't count
-  if(!glProg||pace.done||screen!=='fight'||paused||pace.skip-->0||ms>2000)return;
+  if(!glProg||!ease||pace.done||screen!=='fight'||paused||pace.skip-->0||ms>2000)return;
   pace.sum+=ms;pace.n++;if(pace.n<40&&(pace.sum<1000||pace.n<4))return;
   const avg=pace.sum/pace.n;pace.n=pace.sum=0;
   if(avg<=19.5){pace.slow=0;if(pace.was){pace.was=0;keepPaceFor(!!(eased&&eased.last));}return;}
   if(avg<=30&&++pace.slow<2)return; // one rough second is not a slow device
-  if(!pace.was){pace.was=avg;pace.undo={fine:pace.fine,scale:pace.scale};}
+  if(!pace.was){pace.was=avg;pace.undo=pace.scale;}
   // A screen only shows whole steps (60, 30, 20 a second), so one step down may change nothing yet: keep going to the end before judging
-  if(hi&&room*pace.fine>1.02)pace.fine=avg>36?Math.max(1/room,pace.fine*.68):pace.fine*.82;
-  else if(pace.scale>.5)pace.scale=Math.max(.5,pace.scale-(avg>30?.25:.15));
-  else{pace.done=true;if(avg>pace.was*.9)Object.assign(pace,pace.undo);keepPaceFor(avg<=pace.was*.9);return;} // nothing helped, so drawing is not the cause
+  if(pace.scale>.5)pace.scale=Math.max(.5,pace.scale*(avg>36?.68:.82));
+  else{pace.done=true;if(avg>pace.was*.9)pace.scale=pace.undo;keepPaceFor(avg<=pace.was*.9);return;} // nothing helped, so drawing is not the cause
   pace.skip=4;
 }
 const freshPace=()=>{if(pace.done)Object.assign(pace,{done:false,was:0});pace.slow=pace.n=pace.sum=0;pace.skip=20;}; // looked at again when the number of fighters changes
 function arena(){
   if(!glProg){g.fillStyle='#2b3350';g.fillRect(-VIEW.x-30,-VIEW.y-30,VIEW.w+60,HORIZON+VIEW.y+30);g.fillStyle='#5a4c3e';g.fillRect(-VIEW.x-30,HORIZON,VIEW.w+60,630+VIEW.y-HORIZON);return;}
-  const w=hi?cv.width:Math.round(VIEW.w/2),h=hi?cv.height:Math.round(VIEW.h/2);if(bg.width!==w||bg.height!==h){bg.width=w;bg.height=h;}
-  const T=(last/1000)%600,{sky,fire}=SET,vw=Math.round(w*pace.scale),vh=Math.round(h*pace.scale);SET.view=[vw,vh];
+  const k=(hi?1:Math.min(1,VIEW.w/2/SHOWN.w))*(ease?pace.scale:1),w=Math.round(SHOWN.w*k),h=Math.round(SHOWN.h*k);if(bg.width!==w||bg.height!==h){bg.width=w;bg.height=h;}
+  const T=(last/1000)%600,{sky,fire}=SET,vw=w,vh=h;SET.view=[vw,vh];
   gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,SET.dots);gl.activeTexture(gl.TEXTURE0);
   SET.cheer+=((fall?1:flash>0||shake>.1?.55:.04)-SET.cheer)*Math.min(1,frameDt*(fall?5:2.2)); // the crowd stirs at a hit and jumps when a round ends
   gl.viewport(0,0,vw,vh);gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
@@ -1046,12 +1056,10 @@ function arena(){
   HALL.forEach(([x,y,z],i)=>{flame(x,y+.10,z,.05,.11,0,i*2.3,1);flame(x,y+.1,z,.5,.5,1,0,1);});flame(0,3.4,18.1,2.3,2.3,1,0,1);
   gl.depthMask(true);gl.disable(gl.BLEND);gl.disable(gl.DEPTH_TEST);
 }
-// The arena and the fighters share one picture, copied to the screen once. Trails and glows go on top, after the copy.
+// The arena and the fighters share one picture, which the browser shows as it is. Trails and glows go on the sheet above it.
 let late=[];
 function compose(){
   if(!glProg){late=[];return;}
-  const[vw,vh]=SET.view,put=m=>g.drawImage(bg,0,bg.height-vh,vw,vh,-VIEW.x-m,-VIEW.y-m*.625,VIEW.w+m*2,VIEW.h+m*1.25);
-  if(shake>0)put(16);put(0); // a shaken picture gets a slightly larger copy behind it, so no edge shows
   const todo=late;late=[];for(const f of todo)f();
 }
 // ---- Enemy figures: one shared body, with armor, helmet and weapon picked from the warrior's entry ----
@@ -2239,11 +2247,11 @@ function banner(){ // the round number and countdown, then who won
   g.textAlign='center';g.strokeStyle='#10141a';g.fillStyle=c;g.lineWidth=9;g.font=`700 ${match.over?84:68}px Georgia,serif`;g.strokeText(a,480,y);g.fillText(a,480,y);
   if(b){g.font='600 24px system-ui,sans-serif';g.lineWidth=5;g.fillStyle='#e8e4da';g.strokeText(b,480,y+42);g.fillText(b,480,y+42);}
 }
-let shade=null;function vignette(){const k=Math.max(VIEW.w/960,VIEW.h/600);if(!shade||shade.k!==k){const v=g.createRadialGradient(480,300,270*k,480,300,600*k);v.addColorStop(0,'#0000');v.addColorStop(1,'#000c');shade={k,v};}g.fillStyle=shade.v;g.fillRect(-VIEW.x,-VIEW.y,VIEW.w,VIEW.h);}
+let shade=null;function vignette(){if(glProg)return;const k=Math.max(VIEW.w/960,VIEW.h/600);if(!shade||shade.k!==k){const v=g.createRadialGradient(480,300,270*k,480,300,600*k);v.addColorStop(0,'#0000');v.addColorStop(1,'#000c');shade={k,v};}g.fillStyle=shade.v;g.fillRect(-VIEW.x,-VIEW.y,VIEW.w,VIEW.h);}
 function draw(){
   sharpen();
   if(staged()){stageCamera();arena();me3D();compose();vignette();return;}
-  g.save();if(shake>0)g.translate((Math.random()-.5)*shake*40,(Math.random()-.5)*shake*40);
+  g.save();if(shake>0){const x=(Math.random()-.5)*shake*40,y=(Math.random()-.5)*shake*40,k=SHOWN.cw/VIEW.w;g.translate(x,y);bg.style.transform=`translate(${x*k}px,${y*k}px) scale(1.034)`;}else if(bg.style.transform)bg.style.transform=''; // a little larger while it shakes, so no edge shows
   placeCamera();arena();const whole=from3()&&solid();if(!whole)compose();if(ffa&&from3())figuresFfa();else knight();
   const arrows=()=>{if(!fall&&!(ffa&&ffa.hp<=0))for(let i=0;i<5;i++)arrow(i,i===aim?'#6fb3d9':P.turn>0?'#a9d8ffd0':'#ffffff30',i===aim?22:P.turn>0?20:15);};
   if(!from3())arrows();
@@ -2256,7 +2264,7 @@ function draw(){
   for(const [id,v] of [['php',P.hp/P.max*100],['pst',P.st],['ehp',E.hp/E.max*100],['est',E.st]])setBar(id,v);
 }
 const bars={};function setBar(id,v){v=Math.round(v*10)/10;if(bars[id]!==v){bars[id]=v;$(id).style.width=v+'%';}} // the page is only touched when a bar moves
-function loop(now){const gone=Math.max(0,(now-last)/1000||0);keepPace(now-last);net.fps+=((gone?1/gone:60)-net.fps)*.05;advance(now);draw();requestAnimationFrame(loop);}
+function loop(now){const gone=Math.max(0,(now-last)/1000||0);keepPace(now-last);net.fps+=((gone?1/gone:60)-net.fps)*.05;advance(now);draw();readOut(now);requestAnimationFrame(loop);}
 function advance(now){
   const gone=Math.max(0,(now-last)/1000||0),dt=Math.min(.05,gone);last=Math.max(now,last||0);frameDt=dt;
   onlineTick(now,gone);if(net.mode==='tri-wait'||net.mode==='tri')netFfa(now,gone);
@@ -2864,8 +2872,20 @@ for(const[id,k]of[['musicVol','music'],['fxVol','fx']]){const el=$(id);el.value=
   el.addEventListener('input',()=>{level[k]=el.value/100;initAudio();setLevels();try{localStorage.setItem('duelVolume',JSON.stringify(level));}catch(e){}});
   if(k==='fx')el.addEventListener('change',()=>play('clash',hero.weapon));} // lets you hear the new level
 for(const ev of['pointerdown','keydown'])addEventListener(ev,initAudio,{once:true}); // a browser allows sound only after the first click or key
-function showQuality(){$('quality').lastChild.textContent=hi?'High: sharpest picture':'Low: smoother on slow computers';}
-$('quality').addEventListener('click',()=>{hi=!hi;try{localStorage.setItem('duelQuality',hi?'high':'low');}catch(e){}showQuality();$('quality').blur();});
+function showQuality(){$('quality').lastChild.textContent={high:'High: always full size',auto:'Auto: eases off if it runs slowly',low:'Low: for slow computers'}[quality];}
+$('quality').addEventListener('click',()=>{setQuality({high:'auto',auto:'low',low:'high'}[quality]);Object.assign(pace,{scale:1,n:0,sum:0,was:0,slow:0,skip:20,done:false});try{localStorage.setItem('duelQuality',quality);}catch(e){}showQuality();$('quality').blur();});
+// a small line at the bottom: how fast it runs, how large the picture is drawn, and how large it is shown
+let stats=true;try{stats=localStorage.getItem('duelStats')!=='0';}catch(e){}
+const meter={n:0,from:0,slow:0,last:0},place=/(^|\.)discordsays\.com$/.test(location.hostname)||/[?&]frame_id=/.test(location.search)?'Discord':'Browser';
+function readOut(now){
+  const gap=now-meter.last;meter.last=now;if(!stats||gap<=0||gap>2000||document.hidden){meter.n=meter.slow=0;meter.from=now;return;}
+  meter.n++;meter.slow=Math.max(meter.slow,gap);if(now-meter.from<500)return;
+  const fps=Math.round(meter.n*1000/(now-meter.from)),full=glProg&&bg.width===SHOWN.w&&bg.height===SHOWN.h;
+  $('stats').textContent=`${fps} fps, slowest frame ${Math.round(meter.slow)} ms | drawn ${glProg?bg.width+'x'+bg.height:'flat'}, shown ${SHOWN.w}x${SHOWN.h}${full?' (exact)':glProg?` (${Math.round(bg.width/SHOWN.w*100)}%)`:''} | pixel ratio ${+SHOWN.ratio.toFixed(2)}\n${place} | ${quality} | ${noChip?'NO GRAPHICS CARD IN USE: ':''}${chip}`;
+  meter.n=meter.slow=0;meter.from=now;
+}
+function showStats(){$('stats').hidden=!stats;$('readout').lastChild.textContent=stats?'On: speed and picture size':'Off';}
+$('readout').addEventListener('click',()=>{stats=!stats;try{localStorage.setItem('duelStats',stats?'1':'0');}catch(e){}showStats();$('readout').blur();});showStats();
 showQuality();
 function startFight(){initAudio();const quit=forfeit();computerTally();newMatch();beginRound();if(quit){say('The computer takes your crown');msgT=2;}}
 function hideCards(){setScreen('panel');$('cards').hidden=true;$('cards').style.display='none';$('after').hidden=false;}
@@ -2890,7 +2910,7 @@ function openMenu(name,title,sub,back){
 }
 const quitSaid=()=>{const t=net.said||'';net.said='';return t;}; // told once
 function showMain(){
-  $('version').textContent='Version '+PROTO+'.3'; // the part after the dot is for looks only, so both can play together
+  $('version').textContent='Version '+PROTO+'.4'; // the part after the dot is for looks only, so both can play together
   openMenu('main','Three Blades, One Crown',quitSaid());
   fig.who=self.who=null;cur=null;
 }
