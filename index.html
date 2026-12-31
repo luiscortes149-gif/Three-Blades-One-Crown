@@ -40,7 +40,8 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);m
 #after[hidden]{display:none}
 #over h2{margin:0;font:700 24px Georgia,serif}
 #sub{white-space:pre-line;max-width:62ch}
-#over.main,#over.custom,#over.history,#over.guide,#over.settings{align-items:flex-start;justify-content:safe center;text-align:left;padding-inline:max(5%,var(--left)) 16px;background:linear-gradient(90deg,#10141af5 0,#10141ac8 42%,#10141a00 72%)}
+#over.main,#over.ask,#over.custom,#over.history,#over.guide,#over.settings{align-items:flex-start;justify-content:safe center;text-align:left;padding-inline:max(5%,var(--left)) 16px;background:linear-gradient(90deg,#10141af5 0,#10141ac8 42%,#10141a00 72%)}
+#over.ask #after{justify-content:flex-start;gap:10px;margin-top:6px}#over.ask #after button{font:700 17px Georgia,serif;padding:10px 20px}#over.ask #go{border-color:#ffd778;color:#ffd778}#over.ask h2{font-size:36px;line-height:1.1;max-width:9em}#over.ask #sub{max-width:34ch;line-height:1.5}
 #over.main h2{font-size:50px;line-height:1.04;max-width:8.2em;text-wrap:balance}
 #nav,#custom,#history,#guide,#modes{display:none}
 #wheres{display:none}#over.mode #modes,#over.where #wheres{display:grid;gap:7px;width:min(320px,100%)}
@@ -90,7 +91,7 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);m
 .chips button.trying{border:1px solid #ffd778;color:#ffd778}
 #note{min-height:20px;margin-top:11px;font-size:14px}
 #over.main #after{display:none}
-.narrow #over.main,.narrow #over.custom,.narrow #over.history,.narrow #over.guide,.narrow #over.settings{background:#10141ad0}
+.narrow #over.main,.narrow #over.ask,.narrow #over.custom,.narrow #over.history,.narrow #over.guide,.narrow #over.settings{background:#10141ad0}
 .narrow #over.custom #custom,.narrow #over.history #history,.narrow #over.guide #guide{width:100%}
 .narrow #history li{flex-wrap:wrap}
 .narrow #cards{flex-wrap:wrap}.narrow #cards button{width:150px}
@@ -213,7 +214,7 @@ p{color:var(--dim);line-height:1.5;margin:10px 0 0}
    <section><h3>Stepping</h3><ul>
     <li>A quick step can carry you out of the way of a blow. Step back, or away from the side it comes from.</li>
     <li>You can't block while you step, but you can swing right out of it.</li></ul></section>
-   <section><h3>Stamina</h3><p>The yellow bar. Swinging, stepping, blocking and abilities use it up, and it fills again when you do none of them. With too little, you can't swing.</p></section>
+   <section><h3>Stamina</h3><p>The yellow bar. Swinging, stepping, stopping a blow and abilities use it up. Holding block is free, but the bar only fills again once you let go. With too little, you can't swing or block.</p></section>
    <section><h3>Abilities</h3><dl>
     <dt>Knight: Riposte</dt><dd>Point at the side he attacks from and <span class="forKeys">press E</span><span class="forTouch forOne">tap</span><span class="forTouch forButtons">press your ability button</span> when his weapon flashes gold. He staggers, so swing to strike back.</dd>
     <dt>Samurai: Feint</dt><dd><span class="forKeys">Swing, press E before it lands, then flick to a new side.</span><span class="forTouch forOne">Tap to swing, then slide to a new side before it lands.</span><span class="forTouch forButtons">Swing, press your ability button before it lands, then choose a new side.</span> The swing switches there.</dd>
@@ -337,7 +338,8 @@ function lessonResult(){
   $('resume').hidden=true;$('go').hidden=false;$('go').textContent='Fight the computer';$('next').hidden=false;$('next').textContent='Do it again';$('back').textContent='How to play';$('home').hidden=false;$('menu').hidden=true;$('over').style.display='flex';$('go').focus();
 }
 const WINS=2, ROUND_BREAK=3.6; // rounds needed to win a match, and seconds between rounds
-const CFG={blockHoldCost:6,blockHitCost:12,regen:25,
+const CFG={blockHitCost:12, // holding a guard is free, but stamina does not fill meanwhile; stopping a blow costs this much, and without that much left there is no guard
+  regen:25,
   moveSpeed:3.5,knightSpeed:2.0,reach:2.5}; // metres and metres per second. reach: about how far off, middle to middle, a blade still gets to someone, with the step that goes with a swing. Only the computer goes by it: a hit is the blade touching a body
 
 const DIRS=[ // angle is where on screen the blow comes from
@@ -760,8 +762,8 @@ function think(seen,dt){
   if(E.state!=='idle'){E.block=false;return;}
   if(E.counter>0){E.counter-=dt;if(E.counter<RULES.riposte.chance-.14){E.counter=0;startBlow(E,'counter',Math.floor(Math.random()*5),.3);}return;}
   const p=E.plan;
-  E.block=!!p&&p.do==='guard'&&E.st>0;
-  if(E.block){E.dir=guardFor(p.d);E.st=Math.max(0,E.st-CFG.blockHoldCost*dt);}else E.st=Math.min(100,E.st+regen()*dt);
+  E.block=!!p&&p.do==='guard'&&E.st>=CFG.blockHitCost;
+  if(E.block)E.dir=guardFor(p.d);else E.st=Math.min(100,E.st+regen()*dt);
   if(p&&p.do==='back'){E.retreat=true;p.t-=dt;if(p.t<=0)E.plan=null;return;}
   if(p&&p.do==='riposte'){p.t-=dt;if(p.t<=0){E.plan={do:'nothing'};E.cool=COOLDOWN;E.st-=RULES.riposte.cost;E.dir=guardFor(p.d);set(E,'parry',RULES.riposte.his);}return;}
   if(p&&p.do==='step'){p.t-=dt;if(p.t<=0){E.plan={do:'nothing'};const[x,z]=facing(),w=(Math.random()<.5?-1:1)*.66;startDash(E,x*.75+z*w,z*.75-x*w);play('dash');}return;}
@@ -779,9 +781,9 @@ function think(seen,dt){
 function updateMe(dt){
   if(P.counter>0)P.counter-=dt;
   P.cool=Math.max(0,P.cool-dt);
-  P.block=blocking&&!paused&&P.state==='idle'&&P.st>0&&!dashing(P);
+  P.block=blocking&&!paused&&P.state==='idle'&&P.st>=CFG.blockHitCost&&!dashing(P);if(blocking&&P.state==='idle'&&P.st<CFG.blockHitCost&&msgT<=0){say('Too tired to block');msgT=.5;}
   if(P.next!==null&&!dashing(P)){const d=P.next;P.next=null;swing(d);} // a swing asked for in mid-step comes right after it
-  if(P.block){P.dir=aim;P.st=Math.max(0,P.st-CFG.blockHoldCost*dt);}
+  if(P.block)P.dir=aim;
   else if(P.state==='idle')P.st=Math.min(100,P.st+regen()*dt);
   P.t+=dt;
   if(P.state==='parry')P.dir=aim; // the riposte follows the mouse
@@ -2256,7 +2258,7 @@ const self={who:null};
 const from3=()=>!!R3; // without 3D graphics the game falls back to a flat drawing seen through your eyes
 let cam={x:0,z:-2,h:EYE,fwd:[0,1]};
 const CAM={back:2.75,side:1.36,up:1.92}, CAM3={back:3.2,side:1.42,up:2.08}; // metres behind, to the side and above the floor
-const staged=()=>(screen==='main'||screen==='custom'||screen==='history'||screen==='guide'||screen==='settings')&&!!R3; // your fighter stands behind the menu
+const staged=()=>(screen==='main'||screen==='ask'||screen==='custom'||screen==='history'||screen==='guide'||screen==='settings')&&!!R3; // your fighter stands behind the menu
 function stageCamera(){
   P.x=P.z=0;E.x=screen==='custom'?-2.4:-1.3;E.z=screen==='custom'?-1.8:-2.6; // he faces the light, with the castle behind him
   const t=last/1000,a=Math.atan2(E.x,E.z)+(screen==='custom'?Math.sin(t*.45)*.95:.08+Math.sin(t*.3)*.10),r=screen==='custom'?3.0:3.3,x=P.x+Math.sin(a)*r,z=P.z+Math.cos(a)*r,turn=screen==='custom'?.40:.38;
@@ -2585,7 +2587,7 @@ function advance(now){
 // fight eases into slow motion and waits, on both sides, so nobody is hit during a gap.
 const net={room:null,mode:null,hold:false,picking:false,round:0,rdy:0,count:0,sent:0,flow:1,fps:60,ping:0};
 const QUIET=450,FROZEN=950,SAY=2500,GIVE_UP=25000; // milliseconds without news: ease off, stand still, say so, call it over
-const PROTO=16; // both players need the same rules; raise this when the rules change
+const PROTO=17; // both players need the same rules; raise this when the rules change
 const MIRROR=[0,2,1,4,3]; // his right is your left
 const num=(v,lo,hi,d=0)=>typeof v==='number'&&isFinite(v)?Math.max(lo,Math.min(hi,v)):d;
 const NO_ROOM=window.claude?'Online duels need both of you signed in to Claude, with this game shared to your friend by invitation as a Commenter.':'The game server did not answer. Check your connection, then try again in a minute.';
@@ -2952,7 +2954,7 @@ let FFA_REST=1.3; // in a free for all stamina returns quicker
 const ME='me';
 const slotFor=(w,id,more)=>({id,w,f:fighter(),fig:{who:null},trail:[],log:[],clock:0,target:ME,wins:0,think:0,drift:0,res:[],seen:0,...more});
 // With two opponents, health counts for more than in a duel, so each fighter's is set again here: played by a person, by the computer
-const HEALTH3={knight:[184,187],samurai:[176,178],viking:[170,158]}, healthOf=(w,cpu)=>HEALTH3[w.model3d][+cpu];
+const HEALTH3={knight:[184,187],samurai:[172,178],viking:[170,158]}, healthOf=(w,cpu)=>HEALTH3[w.model3d][+cpu];
 const everyone=()=>[ME,...ffa.slots], bodyOf=x=>x===ME?P:x.f, kitOf=x=>x===ME?hero:x.w, idOf=x=>x===ME?ffa.id:x.id;
 const byId=id=>id===ffa.id||id===ME?ME:ffa.slots.find(q=>q.id===id)||null;
 const targetOf=x=>x===ME?ffa.target:byId(x.target);
@@ -3394,7 +3396,7 @@ cv.addEventListener('mousedown',e=>{ // mouse events, so both buttons register w
 addEventListener('mouseup',e=>{if(e.button===2&&!touching){blocking=false;mouse.x=mouse.y=0;}});
 document.querySelector('main').addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('keydown',e=>{
-  if(e.key==='Escape'){if(performance.now()-mouse.lost<350)return;if(paused)resume();else if(['where','mode','fighter','foe','custom','history','guide','settings'].includes(screen))goBack();else pause();return;}
+  if(e.key==='Escape'){if(performance.now()-mouse.lost<350)return;if(paused)resume();else if(['ask','where','mode','fighter','foe','custom','history','guide','settings'].includes(screen))goBack();else pause();return;}
   if(e.code==='KeyE'){if(!e.repeat)useOrSkip();return;}
   if(e.code==='Space'&&screen==='fight'){e.preventDefault();if(!e.repeat)sidestep();return;}
   if(['KeyW','KeyA','KeyS','KeyD'].includes(e.code)){e.preventDefault();keys[e.code]=true;}
@@ -3445,16 +3447,17 @@ function pause(){ // freezes the fight and offers a way out
 }
 function resume(){paused=false;setScreen('fight');$('over').style.display='none';$('menu').hidden=false;$('resume').blur();}
 // ---- Screens: main, fighter, foe, custom, panel (paused, waiting or finished) and fight ----
-function setScreen(name){screen=name;document.querySelector('main').classList.toggle('menus',['main','where','mode','fighter','foe','custom','history','guide','settings'].includes(name));document.querySelector('main').classList.toggle('fighting',name==='fight');if(name!=='fight'){letGo();freeMouse();}else holdMouse();if(name!=='custom')trying=null;}
+function setScreen(name){screen=name;document.querySelector('main').classList.toggle('menus',['main','ask','where','mode','fighter','foe','custom','history','guide','settings'].includes(name));document.querySelector('main').classList.toggle('fighting',name==='fight');if(name!=='fight'){letGo();freeMouse();}else holdMouse();if(name!=='custom')trying=null;}
 function openMenu(name,title,sub,back){
+  if(name!=='main')net.tip='';
   setScreen(name);$('over').className=name;$('over').style.display='flex';$('menu').hidden=true;$('title').textContent=title;$('sub').textContent=sub;
   const cards=name==='fighter'||name==='foe';$('cards').hidden=!cards;$('cards').style.display=cards?'':'none';
   $('after').hidden=!back;$('next').hidden=$('resume').hidden=$('go').hidden=$('home').hidden=true;$('back').textContent=back||'';$('over').scrollTop=0;
 }
 const quitSaid=()=>{const t=net.said||'';net.said='';return t;}; // told once
 function showMain(){
-  $('version').textContent='Version '+PROTO+'.1'; // the part after the dot is for looks only, so both can play together
-  openMenu('main','Three Blades, One Crown',quitSaid());
+  $('version').textContent='Version '+PROTO+'.0'; // the part after the dot is for looks only, so both can play together
+  openMenu('main','Three Blades, One Crown',quitSaid()||net.tip||'');
   fig.who=self.who=null;cur=null;
 }
 // the same cards pick your fighter first, then your opponent
@@ -3511,8 +3514,14 @@ const focusPick=id=>{const b=[...document.querySelectorAll('#custom button')].fi
 function leaveFight(){
   if(ffa||net.mode==='tri-wait'){leaveOnline();endFfa();running=paused=false;computerTally();newMatch();showScore();$('round').textContent='Best of 3';reset();return;}
   const quit=forfeit();if(lesson)endLesson();const to=mine?`your ${pal()}`:'the computer';net.said=quit?`You quit, so ${to} takes your crown. `:'';leaveOnline(quit&&mine?net.vs:null);running=paused=false;computerTally();newMatch();showScore();$('round').textContent='Best of 3';endLesson();reset();}
+// The first time the game is opened it offers the tutorial, once
+const metBefore=()=>{try{return localStorage.getItem('duelMet')==='1';}catch(e){return true;}};
+const nowMet=()=>{try{localStorage.setItem('duelMet','1');}catch(e){}};
+function showAsk(){openMenu('ask','Welcome, fighter','Want to try the tutorial first? A trainer shows you the controls one step at a time.','Skip');$('go').textContent='Play the tutorial';$('go').hidden=false;$('go').focus();}
+function skipAsk(){nowMet();net.tip='You can find the tutorial any time in Settings, under How to play.';showMain();}
 function showGuide(){openMenu('guide','How to play','','Back');say('');}
 function goBack(){
+  if(screen==='ask')return skipAsk();
   if(lesson){leaveFight();showGuide();return;}
   if(screen==='foe')return showFighters();
   if(screen==='history'||screen==='guide')return showSettings();
@@ -3522,7 +3531,7 @@ function goBack(){
   if(ffa||net.mode==='tri-wait'){const on=net.friends;leaveFight();if(on)showMain();else showFighters();return;}
   leaveFight();if(net.friends)showMain();else showFoes();
 }
-$('go').addEventListener('click',()=>{if(lesson){if(lesson.done){leaveFight();showModes('solo');}else startLesson();}else if(net.mode==='queue')insteadOfWaiting();else if(net.mode==='tri-wait'){net.want=true;share({want:1});$('go').hidden=true;}else if(ffa){if(paused){paused=false;freshFfa();ffa.crown=null;ffaRound();}else rematchFfa();}else if(mine)askRematch();else startFight();});
+$('go').addEventListener('click',()=>{if(screen==='ask'){nowMet();$('go').blur();startLesson();}else if(lesson){if(lesson.done){leaveFight();showModes('solo');}else startLesson();}else if(net.mode==='queue')insteadOfWaiting();else if(net.mode==='tri-wait'){net.want=true;share({want:1});$('go').hidden=true;}else if(ffa){if(paused){paused=false;freshFfa();ffa.crown=null;ffaRound();}else rematchFfa();}else if(mine)askRematch();else startFight();});
 $('back').addEventListener('click',goBack);
 $('home').addEventListener('click',()=>{leaveFight();showMain();});
 $('solo').addEventListener('click',()=>showModes('solo'));
@@ -3557,7 +3566,7 @@ function paintCards(){WARRIORS.forEach((w,i)=>{for(const you of[true,false]){ //
   g=pic.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,400,480);foe=w;E=fighter();g.translate(-280,-50);knight(true,you);g=main;[foe,E]=was;}});}
 paintCards();
 try{const w=WARRIORS.find(q=>q.model3d===localStorage.getItem('duelHero'));setHero(w||hero);}catch(e){}
-computerTally();showMain();loadSaved();
+computerTally();showMain();if(!metBefore())showAsk();loadSaved();
 reset();setTouch(handheld);requestAnimationFrame(loop);
 </script>
 
